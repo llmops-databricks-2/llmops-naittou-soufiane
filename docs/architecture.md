@@ -109,13 +109,14 @@ The agent answers a question in a loop:
 
 ### 2 · Deploy the agent (Lakeflow job, on demand)
 
-A human-triggered job logs the agent as an MLflow model, registers it in Unity Catalog, and deploys it as
-the serving endpoint or app shown in the Agent group.
+CD (GitHub Actions, OIDC) deploys the bundle per environment, builds its data, gates the release on the
+evaluation of the reviewed cases, and starts the agent as a Databricks App: acc on every merge, prd after
+approval. No model registration: the App runs the source. See [lecture 5](lecture_5.md).
 
 ### 3 · Call the endpoint (Databricks app)
 
-The chat interface users type into. It sends each question to the deployed agent and shows the answer with
-its source links.
+The chat interface users type into, served by the same App (model, view, controller): it sends each question
+to the agent and shows the answer with its steps, source links and trace id.
 
 ### 4 · Monitor (Lakeflow job, scheduled)
 

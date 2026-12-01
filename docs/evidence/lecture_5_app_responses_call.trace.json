@@ -1,0 +1,288 @@
+{
+  "trace": {
+    "state": "OK",
+    "client_request_id": "29256144-3688-43bd-816b-86f9397936c1",
+    "session": null,
+    "tags": {
+      "deployment": "app",
+      "git_sha": "local",
+      "llm_endpoint": "course_ops.gateway.chat",
+      "genie_space_id": "01f1eda9a8c211f4a320cdd6d34abf04",
+      "env": "dev",
+      "package_version": "0.0.5"
+    },
+    "duration_ms": 3597
+  },
+  "span_tree": [
+    "invoke_handler  UNKNOWN  OK  3598 ms",
+    "  docs_curator.chat  AGENT  OK  3597 ms",
+    "    call_llm  LLM  OK  637 ms",
+    "    tool:search_docs  TOOL  OK  739 ms",
+    "    call_llm  LLM  OK  2219 ms",
+    "    add_sources  PARSER  OK  0 ms"
+  ],
+  "spans": [
+    {
+      "name": "invoke_handler",
+      "type": "UNKNOWN",
+      "status": "OK",
+      "duration_ms": 3598,
+      "inputs": {
+        "background": null,
+        "context": null,
+        "custom_inputs": null,
+        "input": [
+          {
+            "content": "How do I make the second task of a job depend on the first one in a bundle?",
+            "role": "user",
+            "status": null,
+            "type": "message"
+          }
+        ],
+        "max_output_tokens": null,
+        "metadata": null,
+        "parallel_tool_calls": null,
+        "reasoning": null,
+        "store": null,
+        "stream": null,
+        "temperature": null,
+        "text": null,
+        "tool_choice": null,
+        "tools": null,
+        "top_p": null,
+        "truncation": null,
+        "user": null
+      },
+      "outputs": {
+        "custom_outputs": {
+          "tools_called": [
+            "search_docs"
+          ],
+          "trace_id": "trace:/llmops_dev.<redacted>.llmops/7cda639ce1779277cc77cfcb98a96a94"
+        },
+        "object": "response",
+        "output": [
+          {
+            "content": [
+              {
+                "annotations": [],
+                "text": "To make a later task wait for an earlier one, add a **`depends_on`** entry to the later task and reference the first task’s **`task_key`**.\n\n**YAML example**\n\n```yaml\nresources:\n  jobs:\n    my_job:\n      name: my_job\n      tasks:\n        - task_key: first_task\n          notebook_task:\n            notebook_path: ./src/first.py\n\n        - task_key: second_task\n          notebook_task:\n            no… [797 more characters]",
+                "type": "output_text"
+              }
+            ],
+            "id": "resp-2ff446e3cb9140f4871cdcd2fb164475",
+            "role": "assistant",
+            "type": "message"
+          }
+        ]
+      },
+      "attributes": {},
+      "exceptions": []
+    },
+    {
+      "name": "docs_curator.chat",
+      "type": "AGENT",
+      "status": "OK",
+      "duration_ms": 3597,
+      "inputs": {
+        "question": "How do I make the second task of a job depend on the first one in a bundle?",
+        "request_id": "29256144-3688-43bd-816b-86f9397936c1",
+        "session_id": null
+      },
+      "outputs": {
+        "answer": "To make a later task wait for an earlier one, add a **`depends_on`** entry to the later task and reference the first task’s **`task_key`**.\n\n**YAML example**\n\n```yaml\nresources:\n  jobs:\n    my_job:\n      name: my_job\n      tasks:\n        - task_key: first_task\n          notebook_task:\n            notebook_path: ./src/first.py\n\n        - task_key: second_task\n          notebook_task:\n            no… [797 more characters]",
+        "tool_calls": [
+          "search_docs"
+        ]
+      },
+      "attributes": {},
+      "exceptions": []
+    },
+    {
+      "name": "call_llm",
+      "type": "LLM",
+      "status": "OK",
+      "duration_ms": 637,
+      "inputs": {
+        "messages": 2,
+        "newest_message": {
+          "content": "How do I make the second task of a job depend on the first one in a bundle?",
+          "role": "user"
+        }
+      },
+      "outputs": {
+        "content": "",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": {
+                "query": "depends_on second task first task bundle",
+                "product_area": "bundles",
+                "has_code": true,
+                "num_results": 5
+              },
+              "name": "search_docs"
+            },
+            "id": "call_17751725-5295-4c1d-926d-1a258542b14b",
+            "type": "function"
+          }
+        ]
+      },
+      "attributes": {
+        "finish_reason": "tool_calls",
+        "prompt_tokens": "1111",
+        "completion_tokens": "64"
+      },
+      "exceptions": []
+    },
+    {
+      "name": "tool:search_docs",
+      "type": "TOOL",
+      "status": "OK",
+      "duration_ms": 739,
+      "inputs": {
+        "arguments": {
+          "query": "depends_on second task first task bundle",
+          "product_area": "bundles",
+          "has_code": true,
+          "num_results": 5
+        }
+      },
+      "outputs": [
+        {
+          "title": "Add tasks to jobs in Declarative Automation Bundles",
+          "section": "Configure tasks",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types",
+          "has_code": false,
+          "score": 0.7,
+          "text": "Add tasks to jobs in Declarative Automation Bundles > Configure tasks\n\nDefine tasks for a job in a bundle in the tasks key for the job definition. Examples of task configuration for the available task types is in the Task settings section. For information about defining a job in a bundle, see job.\n\nTo quickly generate resource configuration for an existing job using the Databricks CLI, you can use… [680 more characters]"
+        },
+        {
+          "title": "Add tasks to jobs in Declarative Automation Bundles",
+          "section": "Task settings > For each task",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types",
+          "has_code": false,
+          "score": 0.696,
+          "text": "Add tasks to jobs in Declarative Automation Bundles > Task settings > For each task\n\nThe for_each_task enables you to add a task with a for each loop to your job. The task executes a nested task for every input provided. For more information about the for_each_task, see Use a For each task to run another task in a loop.\n\nThe following keys are available for a for_each_task. For the corresponding R… [834 more characters]"
+        },
+        {
+          "title": "Add tasks to jobs in Declarative Automation Bundles",
+          "section": "Task settings > Other task settings",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types",
+          "has_code": false,
+          "score": 0.694,
+          "text": "Add tasks to jobs in Declarative Automation Bundles > Task settings > Other task settings\n\nThe following task settings allow you to configure behaviors for all tasks. For the corresponding REST API object definitions, see tasks.\n\n| Key | Type | Description |\n|---|---|---|\n| compute | Map | Task level compute configuration. Each item contains: hardware_accelerator (String): Hardware accelerator con… [905 more characters]"
+        },
+        {
+          "title": "Add tasks to jobs in Declarative Automation Bundles",
+          "section": "Task settings > Other task settings",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types",
+          "has_code": false,
+          "score": 0.681,
+          "text": "Add tasks to jobs in Declarative Automation Bundles > Task settings > Other task settings\n\n| Key | Type | Description |\n|---|---|---|\n| run_if | String | An optional value indicating the condition under which the task should run. Valid values are: ALL_SUCCESS (default): Run if all dependencies succeed. AT_LEAST_ONE_SUCCESS: Run if at least one dependency succeeds. NONE_FAILED: Run if no dependenci… [1168 more characters]"
+        },
+        {
+          "title": "Add tasks to jobs in Declarative Automation Bundles",
+          "section": "Task settings > Run job task",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types",
+          "has_code": true,
+          "score": 0.678,
+          "text": "Add tasks to jobs in Declarative Automation Bundles > Task settings > Run job task\n\nYou use this task to run another job.\n\nThe following keys are available for a run job task. For the corresponding REST API object definition, see run_job_task.\n\n| Key | Type | Description |\n|---|---|---|\n| job_id | Integer | Required. The ID of the job to run. The job must already exist in the workspace. |\n| job_pa… [1141 more characters]"
+        }
+      ],
+      "attributes": {},
+      "exceptions": []
+    },
+    {
+      "name": "call_llm",
+      "type": "LLM",
+      "status": "OK",
+      "duration_ms": 2219,
+      "inputs": {
+        "messages": 4,
+        "newest_message": {
+          "content": [
+            {
+              "title": "Add tasks to jobs in Declarative Automation Bundles",
+              "section": "Configure tasks",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types",
+              "has_code": false,
+              "score": 0.7,
+              "text": "Add tasks to jobs in Declarative Automation Bundles > Configure tasks\n\nDefine tasks for a job in a bundle in the tasks key for the job definition. Examples of task configuration for the available task types is in the Task settings section. For information about defining a job in a bundle, see job.\n\nTo quickly generate resource configuration for an existing job using the Databricks CLI, you can use… [680 more characters]"
+            },
+            {
+              "title": "Add tasks to jobs in Declarative Automation Bundles",
+              "section": "Task settings > For each task",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types",
+              "has_code": false,
+              "score": 0.696,
+              "text": "Add tasks to jobs in Declarative Automation Bundles > Task settings > For each task\n\nThe for_each_task enables you to add a task with a for each loop to your job. The task executes a nested task for every input provided. For more information about the for_each_task, see Use a For each task to run another task in a loop.\n\nThe following keys are available for a for_each_task. For the corresponding R… [834 more characters]"
+            },
+            {
+              "title": "Add tasks to jobs in Declarative Automation Bundles",
+              "section": "Task settings > Other task settings",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types",
+              "has_code": false,
+              "score": 0.694,
+              "text": "Add tasks to jobs in Declarative Automation Bundles > Task settings > Other task settings\n\nThe following task settings allow you to configure behaviors for all tasks. For the corresponding REST API object definitions, see tasks.\n\n| Key | Type | Description |\n|---|---|---|\n| compute | Map | Task level compute configuration. Each item contains: hardware_accelerator (String): Hardware accelerator con… [905 more characters]"
+            },
+            {
+              "title": "Add tasks to jobs in Declarative Automation Bundles",
+              "section": "Task settings > Other task settings",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types",
+              "has_code": false,
+              "score": 0.681,
+              "text": "Add tasks to jobs in Declarative Automation Bundles > Task settings > Other task settings\n\n| Key | Type | Description |\n|---|---|---|\n| run_if | String | An optional value indicating the condition under which the task should run. Valid values are: ALL_SUCCESS (default): Run if all dependencies succeed. AT_LEAST_ONE_SUCCESS: Run if at least one dependency succeeds. NONE_FAILED: Run if no dependenci… [1168 more characters]"
+            },
+            {
+              "title": "Add tasks to jobs in Declarative Automation Bundles",
+              "section": "Task settings > Run job task",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types",
+              "has_code": true,
+              "score": 0.678,
+              "text": "Add tasks to jobs in Declarative Automation Bundles > Task settings > Run job task\n\nYou use this task to run another job.\n\nThe following keys are available for a run job task. For the corresponding REST API object definition, see run_job_task.\n\n| Key | Type | Description |\n|---|---|---|\n| job_id | Integer | Required. The ID of the job to run. The job must already exist in the workspace. |\n| job_pa… [1141 more characters]"
+            }
+          ],
+          "role": "tool",
+          "tool_call_id": "call_17751725-5295-4c1d-926d-1a258542b14b"
+        }
+      },
+      "outputs": {
+        "content": "To make a later task wait for an earlier one, add a **`depends_on`** entry to the later task and reference the first task’s **`task_key`**.\n\n**YAML example**\n\n```yaml\nresources:\n  jobs:\n    my_job:\n      name: my_job\n      tasks:\n        - task_key: first_task\n          notebook_task:\n            notebook_path: ./src/first.py\n\n        - task_key: second_task\n          notebook_task:\n            no… [788 more characters]",
+        "role": "assistant"
+      },
+      "attributes": {
+        "finish_reason": "stop",
+        "prompt_tokens": "2996",
+        "completion_tokens": "310"
+      },
+      "exceptions": []
+    },
+    {
+      "name": "add_sources",
+      "type": "PARSER",
+      "status": "OK",
+      "duration_ms": 0,
+      "inputs": {
+        "answer": "To make a later task wait for an earlier one, add a **`depends_on`** entry to the later task and reference the first task’s **`task_key`**.\n\n**YAML example**\n\n```yaml\nresources:\n  jobs:\n    my_job:\n      name: my_job\n      tasks:\n        - task_key: first_task\n          notebook_task:\n            notebook_path: ./src/first.py\n\n        - task_key: second_task\n          notebook_task:\n            no… [788 more characters]",
+        "tool_results": 1
+      },
+      "outputs": "To make a later task wait for an earlier one, add a **`depends_on`** entry to the later task and reference the first task’s **`task_key`**.\n\n**YAML example**\n\n```yaml\nresources:\n  jobs:\n    my_job:\n      name: my_job\n      tasks:\n        - task_key: first_task\n          notebook_task:\n            notebook_path: ./src/first.py\n\n        - task_key: second_task\n          notebook_task:\n            no… [797 more characters]",
+      "attributes": {},
+      "exceptions": []
+    }
+  ],
+  "call": {
+    "endpoint": "POST /responses",
+    "http_status": 200,
+    "question": "How do I make the second task of a job depend on the first one in a bundle?",
+    "answer_excerpt": "To make a later task wait for an earlier one, add a **`depends_on`** entry to the later task and reference the first task’s **`task_key`**.\n\n**YAML example**\n\n```yaml\nresources:\n  jobs:\n    my_job:\n      name: my_job\n      tasks:\n        - task_key: first_task\n          notebook_task:\n            notebook_path: ./src/first.py\n\n        - task_key: second_task\n          notebook_task:\n            notebook_path: ./src/second.py\n          depends_on:\n            - task_key: first_task      # ← second_task will run only after first_task succeeds\n```\n\nKey points from the docs:\n\n| Key | Description |",
+    "custom_outputs": {
+      "trace_id": "trace:/llmops_dev.<redacted>.llmops/7cda639ce1779277cc77cfcb98a96a94",
+      "tools_called": [
+        "search_docs"
+      ]
+    }
+  }
+}
