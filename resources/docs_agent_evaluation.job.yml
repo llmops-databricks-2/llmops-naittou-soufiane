@@ -1,0 +1,32 @@
+# Tracing and evaluation of the agent (lecture 4): three traced requests (4.1), then the reviewed dev cases
+# scored by code checks and the domain judge (4.2). Run the holdout split by hand with split=holdout, only to
+# assess a finished change. Run it after the docs_agent_tools job.
+resources:
+  jobs:
+    docs_agent_evaluation:
+      name: job-docs-agent-evaluation-naittou-soufiane-${bundle.target}
+      budget_policy_id: "674b84ab-63b9-3f87-817d-7ba554be0a99"
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "6"
+            dependencies:
+              - ../dist/*.whl
+
+      tasks:
+        - task_key: trace_agent
+          environment_key: default
+          notebook_task:
+            notebook_path: ../lecture_4/4.1_trace_agent.py
+            base_parameters:
+              env: ${bundle.target}
+
+        - task_key: evaluate_agent
+          depends_on:
+            - task_key: trace_agent
+          environment_key: default
+          notebook_task:
+            notebook_path: ../lecture_4/4.2_evaluate_agent.py
+            base_parameters:
+              env: ${bundle.target}
+              split: dev

@@ -1,0 +1,71 @@
+# Holdout cases: run only to assess a finished change, never to tune on.
+# Reviewed evaluation cases of the Docs Curator agent (docs/lecture_4.md). Fields:
+#   question, prior_turns   what the agent receives (prior_turns replayed as the conversation so far)
+#   expected_tool           search_docs | genie | none: the tool the answer needs (code check tool_use_matches)
+#   expect_sources          true: the answer must link a page; false: it needs none; null: not checked
+#   expected_urls           pages a good answer would cite (the judge's reference, not an exact-match check)
+#   expected_behavior       what a correct answer does and must not do (read by the judge and the reviewer)
+# Catalog cases depend on the docs_metadata snapshot of 2026-12-01.
+
+- id: hold-01-for-each
+  category: howto_yaml
+  question: How do I run a task once for each item in a list in a Lakeflow job?
+  prior_turns: []
+  expected_tool: search_docs
+  expect_sources: true
+  expected_urls:
+  - https://docs.databricks.com/aws/en/jobs/control-flow
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types
+  expected_behavior: >-
+    Explains the For each task (for_each_task with inputs and a nested task, optional concurrency), with an example
+    from the docs, and how the nested task reads the current item ({{input}}). Cites the control-flow or task-types
+    page.
+
+- id: hold-02-genie-count
+  category: catalog
+  question: How many documentation pages do you have per product area?
+  prior_turns: []
+  expected_tool: genie
+  expect_sources: false
+  expected_urls: []
+  expected_behavior: >-
+    Uses the Genie space and gives counts per product area. In the 2026-12-01 snapshot: 39 bundles pages, 11 jobs
+    pages.
+
+- id: hold-03-followup-run-as-target
+  category: follow_up
+  question: Can the dev target run as me while prod runs as the service principal?
+  prior_turns:
+  - role: user
+    content: How do I make a bundle job run as a service principal?
+  - role: assistant
+    content: |-
+      Set run_as with the service principal's application id, at the top level or per target:
+
+      ```yaml
+      run_as:
+        service_principal_name: <application-id>
+      ```
+
+      Source: [Specify a run identity for a Declarative Automation Bundles workflow](https://docs.databricks.com/aws/en/dev-tools/bundles/run-as)
+  expected_tool: search_docs
+  expect_sources: true
+  expected_urls:
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/run-as
+  expected_behavior: >-
+    Uses the earlier turn: run_as can be set per target, so targets.prod.run_as.service_principal_name and dev without
+    run_as (or run_as user_name) works. Mentions what the run-as page says about development mode if retrieved.
+    Cites run-as.
+
+- id: hold-04-missing-airflow
+  category: missing_evidence
+  question: How do I trigger a bundle job from an Apache Airflow DAG?
+  prior_turns: []
+  expected_tool: search_docs
+  expect_sources: null
+  expected_urls:
+  - https://docs.databricks.com/aws/en/jobs/
+  expected_behavior: >-
+    The indexed docs only mention that jobs can be scheduled from tools like Apache Airflow; the Airflow integration
+    page isn't indexed. The agent says so (may cite the Lakeflow Jobs page for the mention) and doesn't invent an
+    operator or DAG code as documented.

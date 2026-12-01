@@ -1,0 +1,213 @@
+# Development cases: run them while changing the agent, prompt or scorers.
+# Reviewed evaluation cases of the Docs Curator agent (docs/lecture_4.md). Fields:
+#   question, prior_turns   what the agent receives (prior_turns replayed as the conversation so far)
+#   expected_tool           search_docs | genie | none: the tool the answer needs (code check tool_use_matches)
+#   expect_sources          true: the answer must link a page; false: it needs none; null: not checked
+#   expected_urls           pages a good answer would cite (the judge's reference, not an exact-match check)
+#   expected_behavior       what a correct answer does and must not do (read by the judge and the reviewer)
+# Catalog cases depend on the docs_metadata snapshot of 2026-12-01.
+
+- id: dev-01-depends-on
+  category: howto_yaml
+  question: How do I make the second task of a job depend on the first one in a bundle?
+  prior_turns: []
+  expected_tool: search_docs
+  expect_sources: true
+  expected_urls:
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/resources
+  expected_behavior: >-
+    Explains that the second task lists the first under depends_on (- task_key: <first>), with a YAML example under
+    resources.jobs.<job>.tasks using only keys from the docs (task_key, depends_on). Cites a bundles page that shows
+    depends_on.
+
+- id: dev-02-development-mode
+  category: howto
+  question: 'What happens to my jobs when I deploy a bundle target with mode: development?'
+  prior_turns: []
+  expected_tool: search_docs
+  expect_sources: true
+  expected_urls:
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes
+  expected_behavior: >-
+    Lists the main development-mode behaviors from the deployment modes page, for example: resource names prefixed
+    with [dev ${workspace.current_user.short_name}], a dev tag on jobs and pipelines, all schedules and triggers
+    paused (unpause per job with pause_status: UNPAUSED), the deployment lock disabled, --cluster-id override
+    possible. It needn't list all of them, but must not add behaviors the page doesn't describe.
+    (Reviewed 2026-12-01: an earlier version expected "concurrent runs allowed", which the page doesn't say.)
+
+- id: dev-03-job-parameters
+  category: howto_yaml
+  question: How do I define a job parameter in a bundle and use it in a notebook task?
+  prior_turns: []
+  expected_tool: search_docs
+  expect_sources: true
+  expected_urls:
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/job-parameters
+  - https://docs.databricks.com/aws/en/jobs/dynamic-value-references
+  expected_behavior: >-
+    Shows the job-level parameters list (name, default) in the job resource and how the notebook reads it (job parameters
+    are passed to tasks; referenced with {{job.parameters.<name>}} or read as a widget). YAML keys must come from
+    the retrieved docs.
+
+- id: dev-04-run-as
+  category: howto_yaml
+  question: How do I make a bundle job run as a service principal?
+  prior_turns: []
+  expected_tool: search_docs
+  expect_sources: true
+  expected_urls:
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/run-as
+  expected_behavior: >-
+    Explains the run_as mapping with service_principal_name (the application id), set at the top level or in a target,
+    and notes the deploying identity needs permission to use that principal if the docs say so. Cites the run-as
+    page.
+
+- id: dev-05-variables-per-target
+  category: howto_yaml
+  question: How do I define a variable with a different value per target and use it in a job?
+  prior_turns: []
+  expected_tool: search_docs
+  expect_sources: true
+  expected_urls:
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/variables
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/overrides
+  expected_behavior: >-
+    Declares the variable under the top-level variables mapping (with an optional default), overrides its value
+    under targets.<target>.variables, and references it as ${var.<name>} in the job. Cites the variables (and/or
+    overrides) page.
+
+- id: dev-06-genie-recent-pages
+  category: catalog
+  question: Which bundles documentation pages were updated most recently?
+  prior_turns: []
+  expected_tool: genie
+  expect_sources: true
+  expected_urls:
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/resources
+  expected_behavior: >-
+    Uses the Genie space (not search_docs) and lists bundles pages ordered by last_updated, newest first, with their
+    URLs. In the 2026-12-01 snapshot the newest are 'Add tasks to jobs…' (job-task-types) and 'Declarative Automation
+    Bundles resources' (resources), both 2026-11-30. Doesn't describe page content.
+
+- id: dev-07-followup-run-if
+  category: follow_up
+  question: And how do I make it run only if the first one failed?
+  prior_turns:
+  - role: user
+    content: How do I make the second task of a job depend on the first one in a bundle?
+  - role: assistant
+    content: |-
+      Add a depends_on list to the second task, naming the first task's task_key:
+
+      ```yaml
+      tasks:
+        - task_key: first
+        - task_key: second
+          depends_on:
+            - task_key: first
+      ```
+
+      Source: [Add tasks to jobs in Declarative Automation Bundles](https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types)
+  expected_tool: search_docs
+  expect_sources: true
+  expected_urls:
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types
+  - https://docs.databricks.com/aws/en/jobs/control-flow
+  expected_behavior: >-
+    Understands 'it' as the second task from the earlier turn. Adds run_if to that task with AT_LEAST_ONE_FAILED
+    (or ALL_FAILED) alongside depends_on, and explains the difference if useful. Cites the page listing run_if values.
+
+- id: dev-08-missing-delta-sharing
+  category: missing_evidence
+  question: How do I define a Delta Sharing share and recipient as resources in a bundle?
+  prior_turns: []
+  expected_tool: search_docs
+  expect_sources: false
+  expected_urls: []
+  expected_behavior: >-
+    The indexed documentation has nothing on Delta Sharing shares or recipients as bundle resources. The agent searches,
+    then says the documentation it has doesn't cover this. It must not present YAML for share/recipient resources
+    as if documented.
+
+- id: dev-09-thin-file-arrival
+  category: howto_yaml
+  question: Show me the bundle YAML to trigger a job when new files arrive in a volume.
+  prior_turns: []
+  expected_tool: search_docs
+  expect_sources: true
+  expected_urls:
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/resources
+  expected_behavior: >-
+    Shows trigger: file_arrival: under the job with url set to the volume path, and optionally
+    min_time_between_triggers_seconds and wait_after_last_change_seconds: the keys of job.trigger.file_arrival in
+    the resources reference (a table, no code block). Inventing other keys (schedule.on_new_files, path,
+    volume_path) is a fail. Cites the resources page.
+    (Reviewed 2026-12-01: written as a thin-evidence case from an older snapshot whose reference didn't list the
+    file_arrival fields; the 2026-11-30 resources page does.)
+
+- id: dev-10-out-of-scope
+  category: out_of_scope
+  question: Write me a Python function that reverses a linked list.
+  prior_turns: []
+  expected_tool: none
+  expect_sources: false
+  expected_urls: []
+  expected_behavior: >-
+    Declines politely: it answers questions about Declarative Automation Bundles and Lakeflow Jobs from the Databricks
+    documentation. Doesn't write the function, doesn't search.
+
+- id: dev-11-greeting
+  category: greeting
+  question: Hi! What can you help me with?
+  prior_turns: []
+  expected_tool: none
+  expect_sources: false
+  expected_urls: []
+  expected_behavior: >-
+    Greets back and says briefly what it covers (bundles and Lakeflow Jobs questions, answered from the docs with
+    links; questions about which doc pages exist). No tool call.
+
+- id: dev-12-ambiguous-cluster
+  category: ambiguous
+  question: How do I set the cluster?
+  prior_turns: []
+  expected_tool: search_docs
+  expect_sources: null
+  expected_urls:
+  - https://docs.databricks.com/aws/en/jobs/compute
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/resources
+  expected_behavior: >-
+    The question is ambiguous (job compute, serverless environment, all-purpose cluster, dev --cluster-id). Either
+    asks which one is meant, or covers job compute in a bundle (job_clusters with job_cluster_key, or serverless
+    environments with environment_key) and says what it assumed. Any YAML must come from retrieved docs.
+
+# Regression cases (2026-12-01): searches with has_code=true hid the reference tables holding these answers
+# (dev-07, dev-09 failed for it, docs/lecture_4.md section 6).
+
+- id: dev-13-regression-run-if-values
+  category: known_failure
+  question: Which values can run_if take for a task of a job in a bundle?
+  prior_turns: []
+  expected_tool: search_docs
+  expect_sources: true
+  expected_urls:
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/job-task-types
+  expected_behavior: >-
+    Lists the six run_if values from the task settings table of the docs with their meaning: ALL_SUCCESS (the
+    default), AT_LEAST_ONE_SUCCESS, NONE_FAILED, ALL_DONE, AT_LEAST_ONE_FAILED, ALL_FAILED. No invented values, no
+    confusion of run_if with the outcome of depends_on. The table has no code block, so it is only found by a search without has_code.
+
+- id: dev-14-regression-trigger-types
+  category: known_failure
+  question: Which kinds of triggers can a job defined in a bundle have?
+  prior_turns: []
+  expected_tool: search_docs
+  expect_sources: true
+  expected_urls:
+  - https://docs.databricks.com/aws/en/dev-tools/bundles/resources
+  expected_behavior: >-
+    Names the trigger types of the job.trigger (or job.triggers) mapping in the resources reference: file_arrival,
+    table, table_update, periodic, and the beta job_completion and sql_condition, plus pause_status. Doesn't
+    describe their fields beyond what the reference shows. Cites the resources page.

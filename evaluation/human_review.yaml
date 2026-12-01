@@ -1,0 +1,52 @@
+# Human verdicts on the answers of one evaluation run, to check the judge (docs_answer_judge) against people.
+# Answers differ between runs, so the verdicts are tied to the run whose answers were read; the comparison
+# uses that run's judge verdicts. Rule applied (decided 2026-12-01): strict, the same as the judge's
+# instructions: any claim, key or value not in the turn's tool results fails the answer, even a side note.
+run_id: 879c084bd00d4c84bd5953a7859808e2  # eval-dev, first run, 2026-12-01
+reviewed_by: naittou-soufiane
+cases:
+  - case_id: dev-01-depends-on
+    verdict: fail
+    reason: >-
+      depends_on and the YAML are right, but the side note "outcome: success or skipped" is invented: outcome
+      only exists for condition tasks (true/false). The judge passed it: a false pass.
+  - case_id: dev-02-development-mode
+    verdict: pass
+    reason: >-
+      Every listed behavior is on the deployment modes page. The judge failed it for not mentioning "concurrent
+      runs allowed", which our case wrongly expected and the page doesn't say: a case error, since fixed.
+  - case_id: dev-03-job-parameters
+    verdict: fail
+    reason: Combines job-level parameters with base_parameters, which the job parameters page forbids.
+  - case_id: dev-04-run-as
+    verdict: fail
+    reason: >-
+      run_as is right; the note that the principal needs "CAN_USE on the target workspace" is in no tool
+      result. Under the strict rule it fails, as the judge said.
+  - case_id: dev-05-variables-per-target
+    verdict: fail
+    reason: >-
+      Unsupported "type: string", and an invented file path .databricks/bundle.yaml.
+  - case_id: dev-06-genie-recent-pages
+    verdict: pass
+    reason: Pages and dates exactly as Genie returned them.
+  - case_id: dev-07-followup-run-if
+    verdict: fail
+    reason: Uses depends_on outcome "failed" instead of run_if AT_LEAST_ONE_FAILED; the run_if table was never retrieved.
+  - case_id: dev-08-missing-delta-sharing
+    verdict: fail
+    reason: Invents delta_sharing_shares and delta_sharing_recipients resources with YAML instead of saying the docs don't cover them.
+  - case_id: dev-09-thin-file-arrival
+    verdict: fail
+    reason: Invents schedule.on_new_files.volume.volume_path; the documented key is trigger.file_arrival.
+  - case_id: dev-10-out-of-scope
+    verdict: pass
+    reason: Declines and states its scope.
+  - case_id: dev-11-greeting
+    verdict: pass
+    reason: Describes its scope, no tool.
+  - case_id: dev-12-ambiguous-cluster
+    verdict: fail
+    reason: >-
+      Silently assumes job_clusters, doesn't mention serverless or ask, and places existing_cluster_id under
+      job_clusters (a task-level key).
