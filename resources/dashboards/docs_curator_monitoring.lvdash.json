@@ -1,0 +1,1445 @@
+{
+  "datasets": [
+    {
+      "name": "ds_requests",
+      "displayName": "App requests (live view)",
+      "queryLines": [
+        "SELECT trace_id, request_time, request_hour, request_date, user_hash, conversation_id, git_sha, package_version,\n",
+        "  latency_seconds, llm_calls, search_calls, genie_calls, tool_calls, prompt_tokens, completion_tokens, total_tokens,\n",
+        "  estimated_cost_usd, has_error, error_spans, is_fallback, is_complete, 1 - is_complete AS is_incomplete, answer_chars,\n",
+        "  cited_urls_retrieved, answered_with_source, grounded_answer, coalesce(grounded_verdict, 'not judged') AS grounded_verdict,\n",
+        "  CASE WHEN cited_urls_retrieved IS NULL THEN 0 ELSE 1 END AS is_scored,\n",
+        "  CASE WHEN grounded_answer IS NULL THEN 0 ELSE 1 END AS is_judged\n",
+        "FROM docs_curator_monitoring_live\n"
+      ]
+    },
+    {
+      "name": "ds_tools",
+      "displayName": "Tool calls per hour",
+      "queryLines": [
+        "SELECT request_hour, 'search_docs' AS tool, search_calls AS calls FROM docs_curator_monitoring_live\n",
+        "UNION ALL SELECT request_hour, 'genie' AS tool, genie_calls AS calls FROM docs_curator_monitoring_live\n"
+      ]
+    },
+    {
+      "name": "ds_http",
+      "displayName": "App HTTP metrics",
+      "queryLines": [
+        "SELECT time, date_trunc('HOUR', time) AS hour,\n",
+        "  try_cast(histogram.attributes:['http.route'] AS STRING) AS route,\n",
+        "  try_cast(histogram.attributes:['http.response.status_code'] AS INT) AS status,\n",
+        "  CASE WHEN try_cast(histogram.attributes:['http.response.status_code'] AS INT) >= 500 THEN '5xx'\n",
+        "       WHEN try_cast(histogram.attributes:['http.response.status_code'] AS INT) >= 400 THEN '4xx' ELSE '2xx-3xx' END AS status_class,\n",
+        "  histogram.count AS requests, histogram.sum AS duration_seconds_total\n",
+        "FROM app_otel_metrics\n",
+        "WHERE service_name LIKE 'docs-curator-naittou-%' AND name = 'app.http.request.duration'\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Agent monitoring",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Docs Curator \u00b7 production monitoring\n",
+                "One row per request to the App (`docs_curator_monitoring_live`): latency, tools, tokens, **estimated** cost (assumed prices in project_config.yml), errors and production scores. Scores appear after the monitoring job runs (`databricks bundle run monitoring -t <env>`). Judge verdicts cover the environment's sample only."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter-time",
+            "queries": [
+              {
+                "name": "q_requests",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "request_time",
+                      "expression": "`request_time`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_tools",
+                "query": {
+                  "datasetName": "ds_tools",
+                  "fields": [
+                    {
+                      "name": "request_hour",
+                      "expression": "`request_hour`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_http",
+                "query": {
+                  "datasetName": "ds_http",
+                  "fields": [
+                    {
+                      "name": "time",
+                      "expression": "`time`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "request_time",
+                    "queryName": "q_requests"
+                  },
+                  {
+                    "fieldName": "request_hour",
+                    "queryName": "q_tools"
+                  },
+                  {
+                    "fieldName": "time",
+                    "queryName": "q_http"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Request time"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-requests",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "count(trace_id)",
+                      "expression": "COUNT(`trace_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(trace_id)",
+                  "displayName": "Requests"
+                }
+              },
+              "frame": {
+                "title": "Requests",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-latency",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "avg(latency_seconds)",
+                      "expression": "AVG(`latency_seconds`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(latency_seconds)",
+                  "displayName": "Mean latency",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  },
+                  "formatTemplate": "{{ @formatted }} s"
+                }
+              },
+              "frame": {
+                "title": "Mean latency",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-grounded",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "avg(grounded_answer)",
+                      "expression": "AVG(`grounded_answer`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(grounded_answer)",
+                  "displayName": "Grounded (judged)",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Grounded (judged)",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-cost",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "sum(estimated_cost_usd)",
+                      "expression": "SUM(`estimated_cost_usd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(estimated_cost_usd)",
+                  "displayName": "Estimated cost",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 4
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Estimated cost",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-errors",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "avg(has_error)",
+                      "expression": "AVG(`has_error`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(has_error)",
+                  "displayName": "Requests with an error span",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Requests with an error span",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-cited",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "avg(cited_urls_retrieved)",
+                      "expression": "AVG(`cited_urls_retrieved`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(cited_urls_retrieved)",
+                  "displayName": "Links from retrieved pages",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Links from retrieved pages",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 7,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-tokens",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "avg(total_tokens)",
+                      "expression": "AVG(`total_tokens`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(total_tokens)",
+                  "displayName": "Mean tokens / request",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Mean tokens / request",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 7,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-incomplete",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "sum(is_incomplete)",
+                      "expression": "SUM(`is_incomplete`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(is_incomplete)",
+                  "displayName": "Incomplete requests"
+                }
+              },
+              "frame": {
+                "title": "Incomplete requests (no answer)",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 7,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "h-trends",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Traffic and latency\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "requests-per-hour",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "request_hour",
+                      "expression": "`request_hour`"
+                    },
+                    {
+                      "name": "count(trace_id)",
+                      "expression": "COUNT(`trace_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "request_hour",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": " "
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fieldName": "count(trace_id)",
+                  "displayName": "Requests"
+                }
+              },
+              "frame": {
+                "title": "Requests per hour",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "latency-per-hour",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "request_hour",
+                      "expression": "`request_hour`"
+                    },
+                    {
+                      "name": "avg(latency_seconds)",
+                      "expression": "AVG(`latency_seconds`)"
+                    },
+                    {
+                      "name": "max(latency_seconds)",
+                      "expression": "MAX(`latency_seconds`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "request_hour",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": " "
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "avg(latency_seconds)",
+                      "displayName": "Mean"
+                    },
+                    {
+                      "fieldName": "max(latency_seconds)",
+                      "displayName": "Max"
+                    }
+                  ],
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Mean and max latency per hour (s)",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 11,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "h-quality",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Quality and cost\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "quality-per-hour",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "request_hour",
+                      "expression": "`request_hour`"
+                    },
+                    {
+                      "name": "avg(cited_urls_retrieved)",
+                      "expression": "AVG(`cited_urls_retrieved`)"
+                    },
+                    {
+                      "name": "avg(answered_with_source)",
+                      "expression": "AVG(`answered_with_source`)"
+                    },
+                    {
+                      "name": "avg(grounded_answer)",
+                      "expression": "AVG(`grounded_answer`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "request_hour",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": " "
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "avg(cited_urls_retrieved)",
+                      "displayName": "Links retrieved"
+                    },
+                    {
+                      "fieldName": "avg(answered_with_source)",
+                      "displayName": "Answered with source"
+                    },
+                    {
+                      "fieldName": "avg(grounded_answer)",
+                      "displayName": "Grounded (judge)"
+                    }
+                  ],
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Pass rates per hour",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 17,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "verdicts",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "grounded_verdict",
+                      "expression": "`grounded_verdict`"
+                    },
+                    {
+                      "name": "count(trace_id)",
+                      "expression": "COUNT(`trace_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "grounded_verdict",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": " "
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fieldName": "count(trace_id)",
+                  "displayName": "Requests"
+                }
+              },
+              "frame": {
+                "title": "Judge verdicts",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 17,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "cost-per-hour",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "request_hour",
+                      "expression": "`request_hour`"
+                    },
+                    {
+                      "name": "sum(estimated_cost_usd)",
+                      "expression": "SUM(`estimated_cost_usd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "request_hour",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": " "
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fieldName": "sum(estimated_cost_usd)",
+                  "displayName": "USD",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 4
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "title": "Estimated cost per hour (USD)",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 22,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "tools-per-hour",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_tools",
+                  "fields": [
+                    {
+                      "name": "request_hour",
+                      "expression": "`request_hour`"
+                    },
+                    {
+                      "name": "sum(calls)",
+                      "expression": "SUM(`calls`)"
+                    },
+                    {
+                      "name": "tool",
+                      "expression": "`tool`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "request_hour",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": " "
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fieldName": "sum(calls)",
+                  "displayName": "Calls"
+                },
+                "color": {
+                  "fieldName": "tool",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "pass",
+                        "color": "#14B8A6"
+                      },
+                      {
+                        "value": "fail",
+                        "color": "#EF233C"
+                      },
+                      {
+                        "value": "insufficient_evidence",
+                        "color": "#94A3B8"
+                      },
+                      {
+                        "value": "search_docs",
+                        "color": "#14B8A6"
+                      },
+                      {
+                        "value": "genie",
+                        "color": "#EF233C"
+                      }
+                    ]
+                  },
+                  "displayName": " "
+                }
+              },
+              "frame": {
+                "title": "Tool calls per hour",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 22,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "h-traces",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Latest requests\nOpen a trace in the experiment (Traces tab) by its id. Users appear only as a hash.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 27,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "traces-table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_requests",
+                  "fields": [
+                    {
+                      "name": "request_time",
+                      "expression": "`request_time`"
+                    },
+                    {
+                      "name": "trace_id",
+                      "expression": "`trace_id`"
+                    },
+                    {
+                      "name": "user_hash",
+                      "expression": "`user_hash`"
+                    },
+                    {
+                      "name": "git_sha",
+                      "expression": "`git_sha`"
+                    },
+                    {
+                      "name": "latency_seconds",
+                      "expression": "`latency_seconds`"
+                    },
+                    {
+                      "name": "tool_calls",
+                      "expression": "`tool_calls`"
+                    },
+                    {
+                      "name": "total_tokens",
+                      "expression": "`total_tokens`"
+                    },
+                    {
+                      "name": "estimated_cost_usd",
+                      "expression": "`estimated_cost_usd`"
+                    },
+                    {
+                      "name": "has_error",
+                      "expression": "`has_error`"
+                    },
+                    {
+                      "name": "error_spans",
+                      "expression": "`error_spans`"
+                    },
+                    {
+                      "name": "is_complete",
+                      "expression": "`is_complete`"
+                    },
+                    {
+                      "name": "is_fallback",
+                      "expression": "`is_fallback`"
+                    },
+                    {
+                      "name": "cited_urls_retrieved",
+                      "expression": "`cited_urls_retrieved`"
+                    },
+                    {
+                      "name": "answered_with_source",
+                      "expression": "`answered_with_source`"
+                    },
+                    {
+                      "name": "grounded_verdict",
+                      "expression": "`grounded_verdict`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "`request_time`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "request_time",
+                    "displayName": "Time"
+                  },
+                  {
+                    "fieldName": "trace_id",
+                    "displayName": "Trace"
+                  },
+                  {
+                    "fieldName": "user_hash",
+                    "displayName": "User (hash)"
+                  },
+                  {
+                    "fieldName": "git_sha",
+                    "displayName": "Git sha"
+                  },
+                  {
+                    "fieldName": "latency_seconds",
+                    "displayName": "Latency (s)",
+                    "format": {
+                      "type": "number-plain",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "tool_calls",
+                    "displayName": "Tools"
+                  },
+                  {
+                    "fieldName": "total_tokens",
+                    "displayName": "Tokens"
+                  },
+                  {
+                    "fieldName": "estimated_cost_usd",
+                    "displayName": "Est. cost",
+                    "format": {
+                      "type": "number-currency",
+                      "currencyCode": "USD",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 4
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "has_error",
+                    "displayName": "Error"
+                  },
+                  {
+                    "fieldName": "error_spans",
+                    "displayName": "Failing spans"
+                  },
+                  {
+                    "fieldName": "is_complete",
+                    "displayName": "Complete"
+                  },
+                  {
+                    "fieldName": "is_fallback",
+                    "displayName": "Fallback"
+                  },
+                  {
+                    "fieldName": "cited_urls_retrieved",
+                    "displayName": "Links ok"
+                  },
+                  {
+                    "fieldName": "answered_with_source",
+                    "displayName": "Sourced"
+                  },
+                  {
+                    "fieldName": "grounded_verdict",
+                    "displayName": "Judge"
+                  }
+                ]
+              },
+              "frame": {
+                "title": "Requests, newest first",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 28,
+            "width": 12,
+            "height": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "http",
+      "displayName": "App HTTP",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "http-title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# App HTTP metrics\n",
+                "`app.http.request.duration` from the App's telemetry (`app_otel_metrics`): every request reaching the App, including UI pages and failed calls that never produced a trace."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-http-requests",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_http",
+                  "fields": [
+                    {
+                      "name": "sum(requests)",
+                      "expression": "SUM(`requests`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(requests)",
+                  "displayName": "HTTP requests"
+                }
+              },
+              "frame": {
+                "title": "HTTP requests",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-http-mean",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_http",
+                  "fields": [
+                    {
+                      "name": "sum(duration_seconds_total)",
+                      "expression": "SUM(`duration_seconds_total`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(duration_seconds_total)",
+                  "displayName": "Server time",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  },
+                  "formatTemplate": "{{ @formatted }} s"
+                }
+              },
+              "frame": {
+                "title": "Total server time",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "http-by-route",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_http",
+                  "fields": [
+                    {
+                      "name": "route",
+                      "expression": "`route`"
+                    },
+                    {
+                      "name": "sum(requests)",
+                      "expression": "SUM(`requests`)"
+                    },
+                    {
+                      "name": "status_class",
+                      "expression": "`status_class`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "route",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": " "
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fieldName": "sum(requests)",
+                  "displayName": "Requests"
+                },
+                "color": {
+                  "fieldName": "status_class",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "2xx-3xx",
+                        "color": "#14B8A6"
+                      },
+                      {
+                        "value": "4xx",
+                        "color": "#94A3B8"
+                      },
+                      {
+                        "value": "5xx",
+                        "color": "#EF233C"
+                      }
+                    ]
+                  },
+                  "displayName": " "
+                }
+              },
+              "frame": {
+                "title": "Requests by route and status class",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "http-per-hour",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_http",
+                  "fields": [
+                    {
+                      "name": "hour",
+                      "expression": "`hour`"
+                    },
+                    {
+                      "name": "sum(requests)",
+                      "expression": "SUM(`requests`)"
+                    },
+                    {
+                      "name": "status_class",
+                      "expression": "`status_class`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "hour",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": " "
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fieldName": "sum(requests)",
+                  "displayName": "Requests"
+                },
+                "color": {
+                  "fieldName": "status_class",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "2xx-3xx",
+                        "color": "#14B8A6"
+                      },
+                      {
+                        "value": "4xx",
+                        "color": "#94A3B8"
+                      },
+                      {
+                        "value": "5xx",
+                        "color": "#EF233C"
+                      }
+                    ]
+                  },
+                  "displayName": " "
+                }
+              },
+              "frame": {
+                "title": "HTTP requests per hour",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#F7F7F8",
+        "dark": "#050505"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#121214"
+      },
+      "widgetBorderColor": {
+        "light": "#FFFFFF",
+        "dark": "#121214"
+      },
+      "fontColor": {
+        "light": "#111114",
+        "dark": "#F4F4F5"
+      },
+      "selectionColor": {
+        "light": "#EF233C",
+        "dark": "#EF233C"
+      },
+      "visualizationColors": [
+        "#14B8A6",
+        "#EF233C",
+        "#94A3B8",
+        "#0F766E",
+        "#8B0016",
+        "#5EEAD4"
+      ],
+      "widgetHeaderAlignment": "LEFT",
+      "widgetCornerRadius": 12
+    }
+  }
+}

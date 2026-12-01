@@ -1,0 +1,22 @@
+# Traffic for monitoring (lecture 6): sends realistic questions to the running App, which records them as
+# production traces. Start the App first (`databricks bundle run docs_agent_app -t <target>`); costs model tokens.
+resources:
+  jobs:
+    app_traffic:
+      name: job-app-traffic-naittou-soufiane-${bundle.target}
+      budget_policy_id: "674b84ab-63b9-3f87-817d-7ba554be0a99"
+      max_concurrent_runs: 1
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "6"
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        - task_key: generate_app_traces
+          environment_key: default
+          notebook_task:
+            notebook_path: ../lecture_6/6.1_generate_app_traces.py
+            base_parameters:
+              env: ${bundle.target}
+              request_count: "10"

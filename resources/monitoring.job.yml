@@ -1,0 +1,40 @@
+# Monitoring of the App (lecture 6): score the App's new traces (code checks on all, the judge on the
+# environment's sample), refresh the live view the dashboard reads, and run the App logs and metrics queries.
+# Not scheduled: run it after traffic (`databricks bundle run monitoring -t <target>`). See docs/lecture_6.md.
+resources:
+  jobs:
+    monitoring:
+      name: job-monitoring-naittou-soufiane-${bundle.target}
+      budget_policy_id: "674b84ab-63b9-3f87-817d-7ba554be0a99"
+      max_concurrent_runs: 1
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "6"
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        - task_key: evaluate_production_traces
+          environment_key: default
+          notebook_task:
+            notebook_path: ../lecture_6/6.2_evaluate_production_traces.py
+            base_parameters:
+              env: ${bundle.target}
+
+        - task_key: monitoring_view
+          depends_on:
+            - task_key: evaluate_production_traces
+          environment_key: default
+          notebook_task:
+            notebook_path: ../lecture_6/6.3_create_monitoring_view.py
+            base_parameters:
+              env: ${bundle.target}
+
+        - task_key: app_logs_and_metrics
+          depends_on:
+            - task_key: monitoring_view
+          environment_key: default
+          notebook_task:
+            notebook_path: ../lecture_6/6.4_app_logs_and_metrics.py
+            base_parameters:
+              env: ${bundle.target}

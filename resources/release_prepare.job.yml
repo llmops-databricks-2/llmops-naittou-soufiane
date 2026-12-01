@@ -25,6 +25,15 @@ resources:
               env: ${bundle.target}
               app_name: ${resources.apps.docs_agent_app.name}
 
+        - task_key: monitoring_view
+          depends_on:
+            - task_key: prepare_release
+          environment_key: default
+          notebook_task:
+            notebook_path: ../lecture_6/6.3_create_monitoring_view.py
+            base_parameters:
+              env: ${bundle.target}
+
         - task_key: evaluation_gate
           depends_on:
             - task_key: prepare_release

@@ -11,6 +11,14 @@ release_gate:
   code_checks_min: 0.9
   judge_pass_min: 0.4
 
+# Prices of the chat model (course_ops.gateway.chat, GPT-OSS 120B) used to ESTIMATE the cost of a request from
+# its tokens (lecture 6 monitoring). ASSUMED list prices: the real rate isn't readable here (no access to
+# system.billing on 2026-12-01). Replace them with your contract's prices; the view and dashboard follow.
+token_prices:
+  input_usd_per_million: 0.15
+  output_usd_per_million: 0.60
+  source: "assumed list price, not verified with billing"
+
 # Lakebase projects may be shared across environments; Unity Catalog
 # schemas remain separate. Your cohort provisions the Lakebase values below.
 
@@ -25,6 +33,9 @@ dev:
   embedding_endpoint: "databricks-gte-large-en"
   warehouse_id: "e4a4b5da25b0a0da"
   experiment_path: "/llmops/naittou-soufiane-dev"
+  # The App of this environment (resources/docs_agent_app.yml) and the share of its traces the judge scores
+  app_name: "docs-curator-naittou-dev"
+  judge_sample_rate: 1.0
   # Your provisioned Lakebase project.
   lakebase_project_id: "lb-llmops-naittou-soufiane"
   # Genie space over docs_metadata, created by lecture_3/3.2_genie_mcp.py (docs_curator.genie). Not set in
@@ -42,6 +53,9 @@ acc:
   embedding_endpoint: "databricks-gte-large-en"
   warehouse_id: "e4a4b5da25b0a0da"
   experiment_path: "/llmops/naittou-soufiane-acc"
+  # The App of this environment (resources/docs_agent_app.yml) and the share of its traces the judge scores
+  app_name: "docs-curator-naittou-acc"
+  judge_sample_rate: 0.1
   # Your provisioned Lakebase project for this environment.
   lakebase_project_id: "lb-llmops-naittou-soufiane"
 
@@ -56,5 +70,8 @@ prd:
   embedding_endpoint: "databricks-gte-large-en"
   warehouse_id: "e4a4b5da25b0a0da"
   experiment_path: "/llmops/naittou-soufiane-prd"
+  # The App of this environment (resources/docs_agent_app.yml) and the share of its traces the judge scores
+  app_name: "docs-curator-naittou-prd"
+  judge_sample_rate: 0.1
   # Your provisioned Lakebase project for this environment.
   lakebase_project_id: "lb-llmops-naittou-soufiane"

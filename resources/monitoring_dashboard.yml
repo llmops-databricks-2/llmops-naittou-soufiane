@@ -1,0 +1,11 @@
+# Monitoring dashboard of the App (lecture 6), one per target, reading that target's catalog: the live view
+# docs_curator_monitoring_live (requests, latency, tokens, estimated cost, errors, scores) and the App's HTTP
+# metrics (app_otel_metrics). Queries use bare table names; dataset_catalog/schema pick the environment.
+resources:
+  dashboards:
+    monitoring_dashboard:
+      display_name: "Docs Curator monitoring (${bundle.target})"
+      file_path: dashboards/docs_curator_monitoring.lvdash.json
+      warehouse_id: e4a4b5da25b0a0da
+      dataset_catalog: ${var.catalog}
+      dataset_schema: naittou_soufiane
