@@ -27,6 +27,7 @@ from databricks.sdk.service.apps import ComputeState
 from loguru import logger
 
 from docs_curator.agent import FALLBACK_ANSWER
+from docs_curator.app_client import answer_text, app_token, ask
 from docs_curator.config import load_config
 from docs_curator.tracing import configure_tracing
 
@@ -40,25 +41,6 @@ w = WorkspaceClient()
 QUESTION = "How do I make the second task of a job depend on the first one in a bundle?"
 
 # COMMAND ----------
-
-
-def app_token(app_client_id: str) -> str:
-    """Exchange this job's token for an OAuth token scoped to the App; never printed."""
-    notebook_token = w.config.authenticate()["Authorization"].removeprefix("Bearer ")
-    response = requests.post(
-        f"{w.config.host}/oidc/v1/token",
-        data={
-            "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
-            "subject_token": notebook_token,
-            "subject_token_type": "urn:databricks:params:oauth:token-type:personal-access-token",
-            "requested_token_type": "urn:ietf:params:oauth:token-type:access_token",
-            "scope": "all-apis",
-            "audience": app_client_id,
-        },
-        timeout=30,
-    )
-    response.raise_for_status()
-    return response.json()["access_token"]
 
 
 def check_answer(door: str, status: int, answer: str) -> None:
@@ -87,17 +69,11 @@ def find_trace(trace_id: str, attempts: int = 12) -> mlflow.entities.Trace:
 app = w.apps.get(name=app_name)
 logger.info(f"App {app.name}: {app.url}, compute {app.compute_status.state}, app {app.app_status.state}")
 try:
-    headers = {"Authorization": f"Bearer {app_token(app.oauth2_app_client_id)}"}
+    token = app_token(w, app)
+    headers = {"Authorization": f"Bearer {token}"}
 
-    responses_call = requests.post(
-        f"{app.url}/responses",
-        json={"input": [{"role": "user", "content": QUESTION}], "custom_inputs": {"request_id": f"release-{uuid4()}"}},
-        headers=headers,
-        timeout=300,
-    )
-    body = responses_call.json() if responses_call.ok else {}
-    answer = "".join(part.get("text", "") for item in body.get("output", []) for part in item.get("content", []))
-    check_answer("/responses", responses_call.status_code, answer)
+    status, body = ask(app, token, QUESTION, request_id=f"release-{uuid4()}")
+    check_answer("/responses", status, answer_text(body))
     trace_id = body["custom_outputs"]["trace_id"]
 
     ui_call = requests.post(
