@@ -102,7 +102,10 @@ The agent answers a question in a loop:
 - **AI Gateway**: the chat model (`course_ops.gateway.chat`) reasons over the retrieved context and decides
   whether to call another tool or answer, citing page URLs.
 - **Memory · Lakebase**: stores each turn by session id and replays the last turns on the next request.
-- **MLflow Tracing**: records every step (tool calls, model calls, latency, tokens) as traces.
+- **MLflow Tracing**: records every question as one trace (memory, model calls, tool calls, sources; latency,
+  tokens, errors) with session, request id and version tags, in Unity Catalog tables of the environment's
+  schema. A reviewed case set, code checks and a domain judge evaluate the agent from these traces. See
+  [lecture 4](lecture_4.md).
 
 ### 2 · Deploy the agent (Lakeflow job, on demand)
 

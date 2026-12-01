@@ -281,6 +281,10 @@ Found by running the agent against dev, fixed, and covered by `tests/test_agent.
 
 ### Still open: invented YAML
 
+> Update (lecture 4, 2026-12-01): the resources page updated on 2026-11-30 documents the fields of
+> `job.trigger.file_arrival` (`url`, `min_time_between_triggers_seconds`, `wait_after_last_change_seconds`), and
+> the `has_code` filter (gap 2) was the reason they weren't retrieved; see [lecture 4](lecture_4.md#6-investigating-failures).
+
 Asked for a file-arrival trigger in a bundle, the agent wrote YAML the docs don't show, different in each run:
 `schedule: trigger: file_arrival: path:`, then `schedule: trigger_type: file_arrival:`, then
 `triggers: file_arrival: url:`.
