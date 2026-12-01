@@ -23,7 +23,11 @@ dependencies = [
     "databricks-agents==1.12.0",
     "psycopg==3.3.2",
     "psycopg-pool==3.3.0",
-    "psycopg[binary]==3.3.2"
+    "psycopg[binary]==3.3.2",
+    "fastapi==0.146.0",
+    "uvicorn==0.54.0",
+    "jinja2==3.1.6",
+    "markdown-it-py==3.0.0"
 ]
 
 [project.optional-dependencies]
@@ -39,6 +43,13 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where =["src"]
 include = ["docs_curator*"]
+
+[tool.setuptools.package-data]
+# The chat App's views, served by docs_curator.app
+"docs_curator.app" = ["templates/*.html", "static/*"]
+
+[project.scripts]
+start-app = "docs_curator.app.server:main"
 
 [tool.setuptools.dynamic]
 version = { file = "version.txt" }

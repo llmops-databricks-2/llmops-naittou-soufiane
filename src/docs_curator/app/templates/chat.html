@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050505">
+  <title>Docs Curator</title>
+  <link rel="stylesheet" href="static/chat.css">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="topbar">
+    <a href="./" class="brand" id="home" title="Home: start a new conversation">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="30" height="30"><path d="M16 2 29 9.5v13L16 30 3 22.5v-13Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 9 23 13v6l-7 4-7-4v-6Z" fill="currentColor" opacity=".85"/></svg>
+      </div>
+      <div>
+        <h1>Docs Curator</h1>
+        <p class="subtitle">Bundles &amp; Lakeflow Jobs, answered from the Databricks docs</p>
+      </div>
+    </a>
+    <div class="session">
+      {% if user %}<span class="user" title="Signed in">{{ user }}</span>{% endif %}
+      <button type="button" id="new-conversation" class="ghost">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        New chat
+      </button>
+    </div>
+  </header>
+
+  <main id="messages" class="messages" aria-live="polite">
+    <section class="hero" id="empty-state">
+      <div class="orb" aria-hidden="true"></div>
+      <h2>What do you want to build with <span class="gradient-text">bundles</span> and <span class="gradient-text">jobs</span>?</h2>
+      <p class="hero-sub">Every answer is grounded in the documentation, with links to the pages it used.</p>
+      <div class="cards">
+        <button type="button" class="card suggestion" data-question="How do I make the second task of a job depend on the first one in a bundle?">
+          <span class="card-icon">⇢</span><span class="card-title">Task dependencies</span>
+          <span class="card-text">Make the second task of a job depend on the first one</span>
+        </button>
+        <button type="button" class="card suggestion" data-question="Show me the bundle YAML to trigger a job when new files arrive in a volume.">
+          <span class="card-icon">⤓</span><span class="card-title">File arrival trigger</span>
+          <span class="card-text">Run a job when new files land in a volume</span>
+        </button>
+        <button type="button" class="card suggestion" data-question="What happens to my jobs when I deploy a bundle target with mode: development?">
+          <span class="card-icon">◐</span><span class="card-title">Development mode</span>
+          <span class="card-text">What mode: development changes in your jobs</span>
+        </button>
+        <button type="button" class="card suggestion" data-question="Which bundles documentation pages were updated most recently?">
+          <span class="card-icon">↻</span><span class="card-title">What changed lately</span>
+          <span class="card-text">The most recently updated bundles pages</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <form id="ask-form" class="composer">
+    <div class="composer-box">
+      <label for="question" class="visually-hidden">Your question</label>
+      <textarea id="question" name="question" rows="1" maxlength="4000" placeholder="Ask about bundles or jobs…" required></textarea>
+      <button type="submit" id="send" aria-label="Send">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12h14M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <p class="hint">Enter to send · Shift+Enter for a new line · answers may be wrong, check the linked pages</p>
+  </form>
+
+  <template id="thinking-template">
+    <article class="message assistant thinking">
+      <div class="avatar" aria-hidden="true">◆</div>
+      <div class="bubble">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <p class="thinking-text">Reading your question</p>
+      </div>
+    </article>
+  </template>
+
+  <script src="static/chat.js"></script>
+</body>
+</html>

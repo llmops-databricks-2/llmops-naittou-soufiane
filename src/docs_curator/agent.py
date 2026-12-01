@@ -58,6 +58,7 @@ class AgentTurn:
 
     answer: str
     messages: list[dict[str, Any]]
+    trace_id: str | None = None
 
     @property
     def tool_calls(self) -> list[dict[str, Any]]:
@@ -281,7 +282,7 @@ class DocsCuratorAgent:
             new_messages = self.run_tool_loop(messages)
             if use_memory:
                 self.save_turn(session_id, [user_message, *new_messages])
-            turn = AgentTurn(answer=new_messages[-1]["content"], messages=new_messages)
+            turn = AgentTurn(answer=new_messages[-1]["content"], messages=new_messages, trace_id=span.trace_id)
             span.set_outputs(
                 {"answer": turn.answer, "tool_calls": [call["function"]["name"] for call in turn.tool_calls]}
             )

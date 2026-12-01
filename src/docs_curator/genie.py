@@ -76,17 +76,30 @@ def genie_space_payload(table: str) -> dict:
     }
 
 
+def space_title(config: ProjectConfig) -> str:
+    """Return the title identifying the environment's Genie space."""
+    return f"docs-curator {config.full_schema_name}"
+
+
+def find_genie_space(workspace: WorkspaceClient, config: ProjectConfig) -> str | None:
+    """Return the id of the environment's Genie space, or None if it doesn't exist yet."""
+    title = space_title(config)
+    for space in workspace.genie.list_spaces().spaces or []:
+        if space.title == title:
+            return space.space_id
+    return None
+
+
 def ensure_genie_space(workspace: WorkspaceClient, config: ProjectConfig) -> str:
     """Return the id of the docs_metadata Genie space of this catalog, creating it the first time.
 
     Spaces are found by title, so a rerun reuses the space instead of creating another one.
     """
     table = f"{config.full_schema_name}.docs_metadata"
-    title = f"docs-curator {config.full_schema_name}"
-    for space in workspace.genie.list_spaces().spaces or []:
-        if space.title == title:
-            logger.info(f"Genie space exists: {space.space_id} ({title})")
-            return space.space_id
+    title = space_title(config)
+    if space_id := find_genie_space(workspace, config):
+        logger.info(f"Genie space exists: {space_id} ({title})")
+        return space_id
 
     space = workspace.genie.create_space(
         warehouse_id=config.warehouse_id,
