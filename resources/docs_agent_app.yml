@@ -9,6 +9,13 @@ resources:
       description: Docs Curator, answers on Declarative Automation Bundles and Lakeflow Jobs from the docs
       source_code_path: ../
       usage_policy_id: "674b84ab-63b9-3f87-817d-7ba554be0a99"
+      # App logs (stdout/stderr, platform lines), metrics (app.http.request.duration) and spans exported to
+      # Unity Catalog tables of the environment's schema (lecture 6: docs/lecture_6.md)
+      telemetry_export_destinations:
+        - unity_catalog:
+            logs_table: ${var.catalog}.naittou_soufiane.app_otel_logs
+            metrics_table: ${var.catalog}.naittou_soufiane.app_otel_metrics
+            traces_table: ${var.catalog}.naittou_soufiane.app_otel_spans
       config:
         # --no-dev: the default dependency group holds databricks-connect, not needed in the App
         command: ["uv", "run", "--no-dev", "start-app"]

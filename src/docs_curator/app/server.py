@@ -4,7 +4,8 @@ uv run start-app
    ↓ DOCS_CURATOR_ENV picks the environment of project_config.yml
    ↓ in a Databricks App: switch to the environment's service principal (identity.use_runtime_identity)
    ↓ traces to the environment's experiment (tracing.configure_tracing), deployment tag "app"
-AgentServer app: POST /responses, GET /health, and the controllers (GET /, /api/...) and /static
+AgentServer app: POST /responses, GET /health, and the controllers (GET /, /api/...) and /static;
+HTTP request metrics to the App's UC telemetry tables when the platform configures export (http_metrics)
 """
 
 import os
@@ -21,6 +22,7 @@ from mlflow.types.responses import ResponsesAgentRequest, ResponsesAgentResponse
 
 from docs_curator.agent import DocsCuratorAgent
 from docs_curator.app.controllers import mount_views
+from docs_curator.app.http_metrics import configure_http_metrics
 from docs_curator.app.identity import use_runtime_identity
 from docs_curator.app.models import ChatService, session_id
 from docs_curator.app.responses_api import to_question, to_response
@@ -86,6 +88,7 @@ agent_server = AgentServer("ResponsesAgent")
 app = agent_server.app
 app.router.lifespan_context = lifespan
 mount_views(app)
+metrics_provider = configure_http_metrics(app)
 
 
 def main() -> None:

@@ -21,6 +21,9 @@ variables:
   git_sha:
     description: Commit being released; set by CD (BUNDLE_VAR_git_sha), tags the App's traces
     default: local
+  catalog:
+    description: Unity Catalog catalog of the target (catalog in project_config.yml); App telemetry and dashboard
+    default: llmops_dev
 
 # Three targets in the one course workspace, each writing your schema in its own catalog
 # (project_config.yml). Each is deployed under the home folder of whoever deploys it: you from your
@@ -38,12 +41,16 @@ targets:
 
   # Acceptance: deployed on every merge to main.
   acc:
+    variables:
+      catalog: llmops_acc
     workspace:
       host: https://dbc-e81ca4d2-f6bd.cloud.databricks.com
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.target}/${bundle.name}
 
   # Production: deployed after acceptance, once you approve it.
   prd:
+    variables:
+      catalog: llmops_prd
     workspace:
       host: https://dbc-e81ca4d2-f6bd.cloud.databricks.com
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.target}/${bundle.name}
