@@ -10,6 +10,8 @@ import re
 # GPT-OSS cites like its browsing tool, 【0†L9-L19】 or 【https://...】: the first means nothing to a reader
 CITATION_MARKER = re.compile(r"\s*【([^】]*)】")
 URL = re.compile(r"https://\S+")
+# Fenced code blocks: a URL in a YAML example (a workspace host) is not a citation
+CODE_BLOCK = re.compile(r"```.*?(```|$)", re.DOTALL)
 MAX_SOURCES = 5
 
 
@@ -37,10 +39,10 @@ def add_sources(answer: str, tool_outputs: list[str]) -> str:
     """Add the answer's sources.
 
     Citation markers holding a URL become links and the others are dropped; when the answer then links to
-    no page, the searched pages are listed.
+    no page outside its code blocks, the searched pages are listed.
     """
     answer = CITATION_MARKER.sub(_marker_to_link, answer)
     pages = searched_pages(tool_outputs)[:MAX_SOURCES]
-    if "https://" in answer or not pages:
+    if "https://" in CODE_BLOCK.sub("", answer) or not pages:
         return answer
     return answer.rstrip() + "\n\nPages searched for this answer:\n" + "\n".join(f"- [{t}]({u})" for t, u in pages)

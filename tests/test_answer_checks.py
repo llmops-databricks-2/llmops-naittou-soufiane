@@ -56,3 +56,10 @@ def test_add_sources_limits_the_list() -> None:
 def test_add_sources_without_search() -> None:
     """A greeting, or an answer from Genie rows only, gets no list."""
     assert add_sources("Hello!", []) == "Hello!"
+
+
+def test_links_in_code_blocks_do_not_count_as_sources() -> None:
+    """Regression: a placeholder host in a YAML example hid the searched pages, so the answer had no source."""
+    output = json.dumps([{"title": "Run as", "url": "https://docs.databricks.com/run-as"}])
+    answer = "Set run_as.\n\n```yaml\nworkspace:\n  host: https://myworkspace.cloud.databricks.com\n```"
+    assert "[Run as](https://docs.databricks.com/run-as)" in add_sources(answer, [output])
