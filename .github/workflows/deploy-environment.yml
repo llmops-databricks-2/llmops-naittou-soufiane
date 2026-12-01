@@ -1,0 +1,64 @@
+# Releases the bundle to one environment (acc or prd), as that environment's deploy service principal:
+#   deploy bundle → data jobs (docs metadata and pages, synced table) → release_prepare (grants, evaluation
+#   gate) → bundle run docs_agent_app (start + deploy the App) → release_verify (call it, check the trace,
+#   stop it). The App is stopped at the end whatever happened, to avoid App compute costs.
+# The GitHub environment named like the target holds the protection rules: prd requires a reviewer.
+name: deploy-environment
+
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    if: ${{ inputs.target == 'acc' || inputs.target == 'prd' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120 # data jobs, a 18-case evaluation and an App start: about 40 minutes when healthy
+    environment: ${{ inputs.target }}
+    env:
+      DATABRICKS_AUTH_TYPE: github-oidc
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      # The deploy service principal of this environment; its federation policy trusts this repository
+      DATABRICKS_CLIENT_ID: ${{ inputs.target == 'prd' && vars.DATABRICKS_CLIENT_ID_PRD || vars.DATABRICKS_CLIENT_ID_ACC }}
+      BUNDLE_VAR_git_sha: ${{ github.sha }}
+      TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: databricks/setup-cli@9230f12203ef173d0b901846f62a55ce997efef7 # v1.20.0
+        with:
+          version: 1.24.0
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          enable-cache: true
+
+      - name: Who is deploying
+        run: databricks current-user me --output json | jq -r '"\(.userName) (\(.displayName))"'
+
+      - name: Deploy the bundle
+        run: databricks bundle deploy --target "$TARGET"
+
+      - name: Data - docs metadata and pages
+        run: databricks bundle run docs_metadata --target "$TARGET"
+
+      - name: Data - synced table in Lakebase
+        run: databricks bundle run docs_synced_tables --target "$TARGET"
+
+      - name: Release - grants and evaluation gate
+        run: databricks bundle run release_prepare --target "$TARGET"
+
+      - name: Release - start and deploy the App
+        run: databricks bundle run docs_agent_app --target "$TARGET"
+
+      - name: Release - call the App, check its trace, stop it
+        run: databricks bundle run release_verify --target "$TARGET"
+
+      - name: Stop the App whatever happened
+        if: always()
+        run: databricks apps stop "docs-curator-naittou-$TARGET" || true

@@ -1,0 +1,30 @@
+# Releases the agent: acc on every push to main (and on demand), then prd once a reviewer approves the GitHub
+# "prd" environment. Each environment authenticates with GitHub OIDC as its own deploy service principal: no
+# Databricks secret is stored in GitHub. See .github/workflows/deploy-environment.yml and docs/lecture_5.md.
+name: cd
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One release at a time; a newer push waits instead of cancelling a release halfway.
+concurrency:
+  group: databricks-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  acc:
+    uses: ./.github/workflows/deploy-environment.yml
+    with:
+      target: acc
+
+  prd:
+    needs: acc
+    uses: ./.github/workflows/deploy-environment.yml
+    with:
+      target: prd
