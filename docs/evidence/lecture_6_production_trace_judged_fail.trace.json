@@ -1,0 +1,606 @@
+{
+  "trace": {
+    "state": "OK",
+    "client_request_id": "monitoring-341e3478-d5d9-43ff-b10f-2911b2e0cc78",
+    "session": "<email>/monitoring-66e0c274-4a3c-47c1-837f-c4a61dd8a0f7",
+    "tags": {
+      "git_sha": "local",
+      "package_version": "0.0.5",
+      "genie_space_id": "01f1eda9a8c211f4a320cdd6d34abf04",
+      "env": "dev",
+      "deployment": "app",
+      "llm_endpoint": "course_ops.gateway.chat"
+    },
+    "duration_ms": 17423
+  },
+  "span_tree": [
+    "invoke_handler  UNKNOWN  OK  17424 ms",
+    "  docs_curator.chat  AGENT  OK  17423 ms",
+    "    memory_load  MEMORY  OK  208 ms",
+    "    call_llm  LLM  OK  1285 ms",
+    "    tool:search_docs  TOOL  OK  4977 ms",
+    "    call_llm  LLM  OK  1327 ms",
+    "    tool:search_docs  TOOL  OK  643 ms",
+    "    call_llm  LLM  OK  1556 ms",
+    "    tool:search_docs  TOOL  OK  749 ms",
+    "    call_llm  LLM  OK  6425 ms",
+    "    add_sources  PARSER  OK  0 ms",
+    "    memory_save  MEMORY  OK  249 ms"
+  ],
+  "spans": [
+    {
+      "name": "invoke_handler",
+      "type": "UNKNOWN",
+      "status": "OK",
+      "duration_ms": 17424,
+      "inputs": {
+        "background": null,
+        "context": null,
+        "custom_inputs": {
+          "request_id": "monitoring-341e3478-d5d9-43ff-b10f-2911b2e0cc78",
+          "session_id": "monitoring-66e0c274-4a3c-47c1-837f-c4a61dd8a0f7"
+        },
+        "input": [
+          {
+            "content": "Show me the bundle YAML to trigger a job when new files arrive in a volume.",
+            "role": "user",
+            "status": null,
+            "type": "message"
+          }
+        ],
+        "max_output_tokens": null,
+        "metadata": null,
+        "parallel_tool_calls": null,
+        "reasoning": null,
+        "store": null,
+        "stream": null,
+        "temperature": null,
+        "text": null,
+        "tool_choice": null,
+        "tools": null,
+        "top_p": null,
+        "truncation": null,
+        "user": null
+      },
+      "outputs": {
+        "custom_outputs": {
+          "tools_called": [
+            "search_docs",
+            "search_docs",
+            "search_docs"
+          ],
+          "trace_id": "trace:/llmops_dev.<redacted>.llmops/17a308a4c00ae45ea3505fb2c3a65574"
+        },
+        "object": "response",
+        "output": [
+          {
+            "content": [
+              {
+                "annotations": [],
+                "text": "Here is a minimal bundle definition that creates a Unity Catalog volume and a job that is automatically triggered whenever a new file is written to that volume:\n\n```yaml\n# yaml-language-server: $schema=bundle_config_schema.json\nbundle:\n  name: file-arrival-trigger-bundle\n\nresources:\n  #--- Unity Catalog volume -------------------------------------------------\n  volumes:\n    my_input_volume:\n      … [2365 more characters]",
+                "type": "output_text"
+              }
+            ],
+            "id": "resp-f7c7c400b61d4df88c6b9c983cd036d4",
+            "role": "assistant",
+            "type": "message"
+          }
+        ]
+      },
+      "attributes": {},
+      "exceptions": []
+    },
+    {
+      "name": "docs_curator.chat",
+      "type": "AGENT",
+      "status": "OK",
+      "duration_ms": 17423,
+      "inputs": {
+        "question": "Show me the bundle YAML to trigger a job when new files arrive in a volume.",
+        "request_id": "monitoring-341e3478-d5d9-43ff-b10f-2911b2e0cc78",
+        "session_id": "<email>/monitoring-66e0c274-4a3c-47c1-837f-c4a61dd8a0f7"
+      },
+      "outputs": {
+        "answer": "Here is a minimal bundle definition that creates a Unity Catalog volume and a job that is automatically triggered whenever a new file is written to that volume:\n\n```yaml\n# yaml-language-server: $schema=bundle_config_schema.json\nbundle:\n  name: file-arrival-trigger-bundle\n\nresources:\n  #--- Unity Catalog volume -------------------------------------------------\n  volumes:\n    my_input_volume:\n      … [2365 more characters]",
+        "tool_calls": [
+          "search_docs",
+          "search_docs",
+          "search_docs"
+        ]
+      },
+      "attributes": {},
+      "exceptions": []
+    },
+    {
+      "name": "memory_load",
+      "type": "MEMORY",
+      "status": "OK",
+      "duration_ms": 208,
+      "inputs": {
+        "session_id": "<email>/monitoring-66e0c274-4a3c-47c1-837f-c4a61dd8a0f7"
+      },
+      "outputs": {
+        "messages_replayed": 0
+      },
+      "attributes": {},
+      "exceptions": []
+    },
+    {
+      "name": "call_llm",
+      "type": "LLM",
+      "status": "OK",
+      "duration_ms": 1285,
+      "inputs": {
+        "messages": 2,
+        "newest_message": {
+          "content": "Show me the bundle YAML to trigger a job when new files arrive in a volume.",
+          "role": "user"
+        }
+      },
+      "outputs": {
+        "content": "",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": {
+                "query": "volume file arrival trigger job bundle",
+                "product_area": "bundles",
+                "has_code": true,
+                "num_results": 5
+              },
+              "name": "search_docs"
+            },
+            "id": "call_e4d7cd33-03f2-4037-b210-0a2e2e5c597f",
+            "type": "function"
+          }
+        ]
+      },
+      "attributes": {
+        "finish_reason": "tool_calls",
+        "prompt_tokens": "1109",
+        "completion_tokens": "70"
+      },
+      "exceptions": []
+    },
+    {
+      "name": "tool:search_docs",
+      "type": "TOOL",
+      "status": "OK",
+      "duration_ms": 4977,
+      "inputs": {
+        "arguments": {
+          "query": "volume file arrival trigger job bundle",
+          "product_area": "bundles",
+          "has_code": true,
+          "num_results": 5
+        }
+      },
+      "outputs": [
+        {
+          "title": "Declarative Automation Bundles resources",
+          "section": "job > job.trigger",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/resources",
+          "has_code": false,
+          "score": 0.755,
+          "text": "Declarative Automation Bundles resources > job > job.trigger\n\nType: Map\n\nTrigger configuration for event-driven job execution.\n\n| Key | Type | Description |\n|---|---|---|\n| file_arrival | Map | Trigger based on file arrival. See file_arrival. |\n| job_completion | Map | (Beta) Trigger based on the completion of upstream jobs. See job_completion.Added in Databricks CLI version 1.24.0 |\n| table | Map… [1027 more characters]"
+        },
+        {
+          "title": "Bundle configuration examples",
+          "section": "",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/examples",
+          "has_code": false,
+          "score": 0.725,
+          "text": "Bundle configuration examples\n\n| Bundle name | Description |\n|---|---|\n| app_with_database | A bundle with a Databricks app backed by an OLTP Postgres database |\n| app_with_genie_space | A bundle that defines a Databricks app that uses a Genie agent. |\n| dashboard_nyc_taxi | A bundle with an AI/BI dashboard and a job that captures a snapshot of the dashboard and emails it to a subscriber |\n| datab… [1062 more characters]"
+        },
+        {
+          "title": "Declarative Automation Bundles resources",
+          "section": "volume (Unity Catalog)",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/resources",
+          "has_code": true,
+          "score": 0.711,
+          "text": "Declarative Automation Bundles resources > volume (Unity Catalog)\n\n| Key | Type | Description |\n|---|---|---|\n| volume_type | String | The volume type, either EXTERNAL or MANAGED. An external volume is located in the specified external location. A managed volume is located in the default location which is specified by the parent schema, or the parent catalog, or the metastore. See Managed versus e… [371 more characters]"
+        },
+        {
+          "title": "Develop a job with Declarative Automation Bundles",
+          "section": "",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/jobs-tutorial",
+          "has_code": false,
+          "score": 0.708,
+          "text": "Develop a job with Declarative Automation Bundles\n\nDeclarative Automation Bundles (formerly known as Databricks Asset Bundles), contain the artifacts you want to deploy and the settings for Databricks resources such as jobs that you want to run, and enable you to programmatically validate, deploy, and run them. See What are Declarative Automation Bundles?.\n\nThis page describes how to create a bund… [823 more characters]"
+        },
+        {
+          "title": "Declarative Automation Bundles resources",
+          "section": "volume (Unity Catalog)",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/resources",
+          "has_code": true,
+          "score": 0.708,
+          "text": "Declarative Automation Bundles resources > volume (Unity Catalog)\n\nType: Map\n\nThe volume resource type allows you to define and create Unity Catalog volumes as part of a bundle. When deploying a bundle with a volume defined, note that:\n\nA volume cannot be referenced in the artifact_path for the bundle until it exists in the workspace. Hence, if you want to use Declarative Automation Bundles to cre… [616 more characters]"
+        }
+      ],
+      "attributes": {},
+      "exceptions": []
+    },
+    {
+      "name": "call_llm",
+      "type": "LLM",
+      "status": "OK",
+      "duration_ms": 1327,
+      "inputs": {
+        "messages": 4,
+        "newest_message": {
+          "content": [
+            {
+              "title": "Declarative Automation Bundles resources",
+              "section": "job > job.trigger",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/resources",
+              "has_code": false,
+              "score": 0.755,
+              "text": "Declarative Automation Bundles resources > job > job.trigger\n\nType: Map\n\nTrigger configuration for event-driven job execution.\n\n| Key | Type | Description |\n|---|---|---|\n| file_arrival | Map | Trigger based on file arrival. See file_arrival. |\n| job_completion | Map | (Beta) Trigger based on the completion of upstream jobs. See job_completion.Added in Databricks CLI version 1.24.0 |\n| table | Map… [1027 more characters]"
+            },
+            {
+              "title": "Bundle configuration examples",
+              "section": "",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/examples",
+              "has_code": false,
+              "score": 0.725,
+              "text": "Bundle configuration examples\n\n| Bundle name | Description |\n|---|---|\n| app_with_database | A bundle with a Databricks app backed by an OLTP Postgres database |\n| app_with_genie_space | A bundle that defines a Databricks app that uses a Genie agent. |\n| dashboard_nyc_taxi | A bundle with an AI/BI dashboard and a job that captures a snapshot of the dashboard and emails it to a subscriber |\n| datab… [1062 more characters]"
+            },
+            {
+              "title": "Declarative Automation Bundles resources",
+              "section": "volume (Unity Catalog)",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/resources",
+              "has_code": true,
+              "score": 0.711,
+              "text": "Declarative Automation Bundles resources > volume (Unity Catalog)\n\n| Key | Type | Description |\n|---|---|---|\n| volume_type | String | The volume type, either EXTERNAL or MANAGED. An external volume is located in the specified external location. A managed volume is located in the default location which is specified by the parent schema, or the parent catalog, or the metastore. See Managed versus e… [371 more characters]"
+            },
+            {
+              "title": "Develop a job with Declarative Automation Bundles",
+              "section": "",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/jobs-tutorial",
+              "has_code": false,
+              "score": 0.708,
+              "text": "Develop a job with Declarative Automation Bundles\n\nDeclarative Automation Bundles (formerly known as Databricks Asset Bundles), contain the artifacts you want to deploy and the settings for Databricks resources such as jobs that you want to run, and enable you to programmatically validate, deploy, and run them. See What are Declarative Automation Bundles?.\n\nThis page describes how to create a bund… [823 more characters]"
+            },
+            {
+              "title": "Declarative Automation Bundles resources",
+              "section": "volume (Unity Catalog)",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/resources",
+              "has_code": true,
+              "score": 0.708,
+              "text": "Declarative Automation Bundles resources > volume (Unity Catalog)\n\nType: Map\n\nThe volume resource type allows you to define and create Unity Catalog volumes as part of a bundle. When deploying a bundle with a volume defined, note that:\n\nA volume cannot be referenced in the artifact_path for the bundle until it exists in the workspace. Hence, if you want to use Declarative Automation Bundles to cre… [616 more characters]"
+            }
+          ],
+          "role": "tool",
+          "tool_call_id": "call_e4d7cd33-03f2-4037-b210-0a2e2e5c597f"
+        }
+      },
+      "outputs": {
+        "content": "",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": {
+                "query": "job_file_arrival bundle yaml",
+                "product_area": "bundles",
+                "has_code": true,
+                "num_results": 5
+              },
+              "name": "search_docs"
+            },
+            "id": "call_fdb0b156-9446-485f-9e3a-6b89ac4f484c",
+            "type": "function"
+          }
+        ]
+      },
+      "attributes": {
+        "finish_reason": "tool_calls",
+        "prompt_tokens": "2811",
+        "completion_tokens": "79"
+      },
+      "exceptions": []
+    },
+    {
+      "name": "tool:search_docs",
+      "type": "TOOL",
+      "status": "OK",
+      "duration_ms": 643,
+      "inputs": {
+        "arguments": {
+          "query": "job_file_arrival bundle yaml",
+          "product_area": "bundles",
+          "has_code": true,
+          "num_results": 5
+        }
+      },
+      "outputs": [
+        {
+          "title": "Declarative Automation Bundles configuration",
+          "section": "Examples",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/settings",
+          "has_code": true,
+          "score": 0.756,
+          "text": "Declarative Automation Bundles configuration > Examples\n\n```bash\n# Because the \"dev\" target is set to \"default: true\",\n# you do not need to specify \"-t dev\":\ndatabricks bundle validate\ndatabricks bundle deploy\ndatabricks bundle run hello_job\n\n# But you can still explicitly specify it, if you want or need to:\ndatabricks bundle validate\ndatabricks bundle deploy -t dev\ndatabricks bundle run -t dev he… [1065 more characters]"
+        },
+        {
+          "title": "Develop Declarative Automation Bundles",
+          "section": "Step 1: Create a bundle > Create a bundle manually",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/work-tasks",
+          "has_code": true,
+          "score": 0.738,
+          "text": "Develop Declarative Automation Bundles > Step 1: Create a bundle > Create a bundle manually\n\nTo create a bundle manually instead of by using a bundle template, create a project directory on your local machine, or an empty repository with a third-party Git provider.\n\nIn your directory or repository, create one or more bundle configuration files as input. These files are expressed in YAML format. Th… [1152 more characters]"
+        },
+        {
+          "title": "Author bundles in the workspace",
+          "section": "Add new files to a bundle > Create a resource definition",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/workspace-author",
+          "has_code": false,
+          "score": 0.733,
+          "text": "Author bundles in the workspace > Add new files to a bundle > Create a resource definition\n\nBundles contain definitions for resources such as jobs and pipelines to include in a deployment. When the bundle is deployed, resources defined in the bundle are created in the workspace (or updated if they have already been deployed). These definitions are specified in YAML or Python, and you can create an… [1182 more characters]"
+        },
+        {
+          "title": "Tutorial: Create and deploy a bundle in the workspace",
+          "section": "Define a job",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/workspace-tutorial",
+          "has_code": true,
+          "score": 0.733,
+          "text": "Tutorial: Create and deploy a bundle in the workspace > Define a job\n\nNow define a job that runs the notebook.\n\n[Image: Deployments panel icon](https://docs.databricks.com/aws/en/assets/images/deployment-icon-a9f55bfb63f57d868af830f24cf45499.png)\n\nClick the deployment icon for the bundle to switch to the Deployments panel.\n\n[Image: Create job definition](https://docs.databricks.com/aws/en/assets/i… [1116 more characters]"
+        },
+        {
+          "title": "Author bundles in the workspace",
+          "section": "Add new files to a bundle > Create a resource definition",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/workspace-author",
+          "has_code": true,
+          "score": 0.732,
+          "text": "Author bundles in the workspace > Add new files to a bundle > Create a resource definition\n\n```yaml\nresources:\n  jobs:\n    run_notebook:\n      name: run-notebook\n      queue:\n        enabled: true\n      tasks:\n        - task_key: my-notebook-task\n          notebook_task:\n            notebook_path: ../helloworld.ipynb\n```\n\nFor details about defining a job in YAML, see job. For YAML syntax for other… [1146 more characters]"
+        }
+      ],
+      "attributes": {},
+      "exceptions": []
+    },
+    {
+      "name": "call_llm",
+      "type": "LLM",
+      "status": "OK",
+      "duration_ms": 1556,
+      "inputs": {
+        "messages": 6,
+        "newest_message": {
+          "content": [
+            {
+              "title": "Declarative Automation Bundles configuration",
+              "section": "Examples",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/settings",
+              "has_code": true,
+              "score": 0.756,
+              "text": "Declarative Automation Bundles configuration > Examples\n\n```bash\n# Because the \"dev\" target is set to \"default: true\",\n# you do not need to specify \"-t dev\":\ndatabricks bundle validate\ndatabricks bundle deploy\ndatabricks bundle run hello_job\n\n# But you can still explicitly specify it, if you want or need to:\ndatabricks bundle validate\ndatabricks bundle deploy -t dev\ndatabricks bundle run -t dev he… [1065 more characters]"
+            },
+            {
+              "title": "Develop Declarative Automation Bundles",
+              "section": "Step 1: Create a bundle > Create a bundle manually",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/work-tasks",
+              "has_code": true,
+              "score": 0.738,
+              "text": "Develop Declarative Automation Bundles > Step 1: Create a bundle > Create a bundle manually\n\nTo create a bundle manually instead of by using a bundle template, create a project directory on your local machine, or an empty repository with a third-party Git provider.\n\nIn your directory or repository, create one or more bundle configuration files as input. These files are expressed in YAML format. Th… [1152 more characters]"
+            },
+            {
+              "title": "Author bundles in the workspace",
+              "section": "Add new files to a bundle > Create a resource definition",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/workspace-author",
+              "has_code": false,
+              "score": 0.733,
+              "text": "Author bundles in the workspace > Add new files to a bundle > Create a resource definition\n\nBundles contain definitions for resources such as jobs and pipelines to include in a deployment. When the bundle is deployed, resources defined in the bundle are created in the workspace (or updated if they have already been deployed). These definitions are specified in YAML or Python, and you can create an… [1182 more characters]"
+            },
+            {
+              "title": "Tutorial: Create and deploy a bundle in the workspace",
+              "section": "Define a job",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/workspace-tutorial",
+              "has_code": true,
+              "score": 0.733,
+              "text": "Tutorial: Create and deploy a bundle in the workspace > Define a job\n\nNow define a job that runs the notebook.\n\n[Image: Deployments panel icon](https://docs.databricks.com/aws/en/assets/images/deployment-icon-a9f55bfb63f57d868af830f24cf45499.png)\n\nClick the deployment icon for the bundle to switch to the Deployments panel.\n\n[Image: Create job definition](https://docs.databricks.com/aws/en/assets/i… [1116 more characters]"
+            },
+            {
+              "title": "Author bundles in the workspace",
+              "section": "Add new files to a bundle > Create a resource definition",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/workspace-author",
+              "has_code": true,
+              "score": 0.732,
+              "text": "Author bundles in the workspace > Add new files to a bundle > Create a resource definition\n\n```yaml\nresources:\n  jobs:\n    run_notebook:\n      name: run-notebook\n      queue:\n        enabled: true\n      tasks:\n        - task_key: my-notebook-task\n          notebook_task:\n            notebook_path: ../helloworld.ipynb\n```\n\nFor details about defining a job in YAML, see job. For YAML syntax for other… [1146 more characters]"
+            }
+          ],
+          "role": "tool",
+          "tool_call_id": "call_fdb0b156-9446-485f-9e3a-6b89ac4f484c"
+        }
+      },
+      "outputs": {
+        "content": "",
+        "role": "assistant",
+        "tool_calls": [
+          {
+            "function": {
+              "arguments": {
+                "query": "job_file_arrival bundle example yaml",
+                "product_area": "bundles",
+                "has_code": true,
+                "num_results": 5
+              },
+              "name": "search_docs"
+            },
+            "id": "call_447e85f2-082c-44d4-b2cd-09d2af8038d0",
+            "type": "function"
+          }
+        ]
+      },
+      "attributes": {
+        "finish_reason": "tool_calls",
+        "prompt_tokens": "5040",
+        "completion_tokens": "88"
+      },
+      "exceptions": []
+    },
+    {
+      "name": "tool:search_docs",
+      "type": "TOOL",
+      "status": "OK",
+      "duration_ms": 749,
+      "inputs": {
+        "arguments": {
+          "query": "job_file_arrival bundle example yaml",
+          "product_area": "bundles",
+          "has_code": true,
+          "num_results": 5
+        }
+      },
+      "outputs": [
+        {
+          "title": "Declarative Automation Bundles configuration",
+          "section": "Examples",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/settings",
+          "has_code": true,
+          "score": 0.766,
+          "text": "Declarative Automation Bundles configuration > Examples\n\n```bash\n# Because the \"dev\" target is set to \"default: true\",\n# you do not need to specify \"-t dev\":\ndatabricks bundle validate\ndatabricks bundle deploy\ndatabricks bundle run hello_job\n\n# But you can still explicitly specify it, if you want or need to:\ndatabricks bundle validate\ndatabricks bundle deploy -t dev\ndatabricks bundle run -t dev he… [1065 more characters]"
+        },
+        {
+          "title": "Declarative Automation Bundles configuration",
+          "section": "Examples",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/settings",
+          "has_code": true,
+          "score": 0.76,
+          "text": "Declarative Automation Bundles configuration > Examples\n\nThis section contains some basic examples to help you understand how bundles work and how to structure the configuration.\n\nFor configuration examples that demonstrate bundle features and common bundle use cases, see Bundle configuration examples and the bundle examples repository in GitHub.\n\nThe following example bundle configuration specifi… [970 more characters]"
+        },
+        {
+          "title": "Bundle configuration examples",
+          "section": "Job configuration > Job that uses a requirements.txt file",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/examples",
+          "has_code": true,
+          "score": 0.749,
+          "text": "Bundle configuration examples > Job configuration > Job that uses a requirements.txt file\n\nThe following example configuration defines a job that uses a requirements.txt file.\n\n```yaml\nresources:\n  jobs:\n    job_with_requirements_txt:\n      name: 'Example job that uses a requirements.txt file'\n      tasks:\n        - task_key: task\n          job_cluster_key: default\n          spark_python_task:\n   … [140 more characters]"
+        },
+        {
+          "title": "Develop Declarative Automation Bundles",
+          "section": "Step 1: Create a bundle > Create a bundle manually",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/work-tasks",
+          "has_code": true,
+          "score": 0.747,
+          "text": "Develop Declarative Automation Bundles > Step 1: Create a bundle > Create a bundle manually\n\nTo create a bundle manually instead of by using a bundle template, create a project directory on your local machine, or an empty repository with a third-party Git provider.\n\nIn your directory or repository, create one or more bundle configuration files as input. These files are expressed in YAML format. Th… [1152 more characters]"
+        },
+        {
+          "title": "Develop Declarative Automation Bundles",
+          "section": "Step 1: Create a bundle > Create a bundle manually",
+          "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/work-tasks",
+          "has_code": true,
+          "score": 0.743,
+          "text": "Develop Declarative Automation Bundles > Step 1: Create a bundle > Create a bundle manually\n\nAdd the following comment to the beginning of your bundle configuration file: YAML\n\n```yaml\n# yaml-language-server: $schema=bundle_config_schema.json\n```\n\nnote In the preceding comment, if your bundle configuration JSON schema file is in a different path, replace bundle_config_schema.json with the full pat… [1169 more characters]"
+        }
+      ],
+      "attributes": {},
+      "exceptions": []
+    },
+    {
+      "name": "call_llm",
+      "type": "LLM",
+      "status": "OK",
+      "duration_ms": 6425,
+      "inputs": {
+        "messages": 8,
+        "newest_message": {
+          "content": [
+            {
+              "title": "Declarative Automation Bundles configuration",
+              "section": "Examples",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/settings",
+              "has_code": true,
+              "score": 0.766,
+              "text": "Declarative Automation Bundles configuration > Examples\n\n```bash\n# Because the \"dev\" target is set to \"default: true\",\n# you do not need to specify \"-t dev\":\ndatabricks bundle validate\ndatabricks bundle deploy\ndatabricks bundle run hello_job\n\n# But you can still explicitly specify it, if you want or need to:\ndatabricks bundle validate\ndatabricks bundle deploy -t dev\ndatabricks bundle run -t dev he… [1065 more characters]"
+            },
+            {
+              "title": "Declarative Automation Bundles configuration",
+              "section": "Examples",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/settings",
+              "has_code": true,
+              "score": 0.76,
+              "text": "Declarative Automation Bundles configuration > Examples\n\nThis section contains some basic examples to help you understand how bundles work and how to structure the configuration.\n\nFor configuration examples that demonstrate bundle features and common bundle use cases, see Bundle configuration examples and the bundle examples repository in GitHub.\n\nThe following example bundle configuration specifi… [970 more characters]"
+            },
+            {
+              "title": "Bundle configuration examples",
+              "section": "Job configuration > Job that uses a requirements.txt file",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/examples",
+              "has_code": true,
+              "score": 0.749,
+              "text": "Bundle configuration examples > Job configuration > Job that uses a requirements.txt file\n\nThe following example configuration defines a job that uses a requirements.txt file.\n\n```yaml\nresources:\n  jobs:\n    job_with_requirements_txt:\n      name: 'Example job that uses a requirements.txt file'\n      tasks:\n        - task_key: task\n          job_cluster_key: default\n          spark_python_task:\n   … [140 more characters]"
+            },
+            {
+              "title": "Develop Declarative Automation Bundles",
+              "section": "Step 1: Create a bundle > Create a bundle manually",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/work-tasks",
+              "has_code": true,
+              "score": 0.747,
+              "text": "Develop Declarative Automation Bundles > Step 1: Create a bundle > Create a bundle manually\n\nTo create a bundle manually instead of by using a bundle template, create a project directory on your local machine, or an empty repository with a third-party Git provider.\n\nIn your directory or repository, create one or more bundle configuration files as input. These files are expressed in YAML format. Th… [1152 more characters]"
+            },
+            {
+              "title": "Develop Declarative Automation Bundles",
+              "section": "Step 1: Create a bundle > Create a bundle manually",
+              "url": "https://docs.databricks.com/aws/en/dev-tools/bundles/work-tasks",
+              "has_code": true,
+              "score": 0.743,
+              "text": "Develop Declarative Automation Bundles > Step 1: Create a bundle > Create a bundle manually\n\nAdd the following comment to the beginning of your bundle configuration file: YAML\n\n```yaml\n# yaml-language-server: $schema=bundle_config_schema.json\n```\n\nnote In the preceding comment, if your bundle configuration JSON schema file is in a different path, replace bundle_config_schema.json with the full pat… [1169 more characters]"
+            }
+          ],
+          "role": "tool",
+          "tool_call_id": "call_447e85f2-082c-44d4-b2cd-09d2af8038d0"
+        }
+      },
+      "outputs": {
+        "content": "Here is a minimal bundle definition that creates a Unity Catalog volume and a job that is automatically triggered whenever a new file is written to that volume:\n\n```yaml\n# yaml-language-server: $schema=bundle_config_schema.json\nbundle:\n  name: file-arrival-trigger-bundle\n\nresources:\n  #--- Unity Catalog volume -------------------------------------------------\n  volumes:\n    my_input_volume:\n      … [1805 more characters]",
+        "role": "assistant"
+      },
+      "attributes": {
+        "finish_reason": "stop",
+        "prompt_tokens": "6879",
+        "completion_tokens": "549"
+      },
+      "exceptions": []
+    },
+    {
+      "name": "add_sources",
+      "type": "PARSER",
+      "status": "OK",
+      "duration_ms": 0,
+      "inputs": {
+        "answer": "Here is a minimal bundle definition that creates a Unity Catalog volume and a job that is automatically triggered whenever a new file is written to that volume:\n\n```yaml\n# yaml-language-server: $schema=bundle_config_schema.json\nbundle:\n  name: file-arrival-trigger-bundle\n\nresources:\n  #--- Unity Catalog volume -------------------------------------------------\n  volumes:\n    my_input_volume:\n      … [1805 more characters]",
+        "tool_results": 3
+      },
+      "outputs": "Here is a minimal bundle definition that creates a Unity Catalog volume and a job that is automatically triggered whenever a new file is written to that volume:\n\n```yaml\n# yaml-language-server: $schema=bundle_config_schema.json\nbundle:\n  name: file-arrival-trigger-bundle\n\nresources:\n  #--- Unity Catalog volume -------------------------------------------------\n  volumes:\n    my_input_volume:\n      … [2365 more characters]",
+      "attributes": {},
+      "exceptions": []
+    },
+    {
+      "name": "memory_save",
+      "type": "MEMORY",
+      "status": "OK",
+      "duration_ms": 249,
+      "inputs": {
+        "messages": 8,
+        "session_id": "<email>/monitoring-66e0c274-4a3c-47c1-837f-c4a61dd8a0f7"
+      },
+      "outputs": null,
+      "attributes": {},
+      "exceptions": []
+    }
+  ],
+  "production_feedback": {
+    "grounded_answer": {
+      "value": "fail",
+      "rationale": "The answer includes configuration keys that are not present in any of the tool results. For example, the YAML contains:\n```\nqueue:\n  enabled: true\n```\nand\n```\nexisting_cluster_id: 0123-456789-abcde123\n```\nNeither the `queue.enabled` key nor the `existing_cluster_id` key appear in the documentation excerpts returned by the search (which only list `job.trigger.file_arrival` keys and volume fields). Since unsupported keys are present, the answer violates the evaluation criteria."
+    },
+    "answered_with_source": {
+      "value": true,
+      "rationale": "Has a source link"
+    },
+    "cited_urls_retrieved": {
+      "value": true,
+      "rationale": "5 link(s), all from tool results"
+    }
+  }
+}

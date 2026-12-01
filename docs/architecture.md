@@ -120,9 +120,10 @@ to the agent and shows the answer with its steps, source links and trace id.
 
 ### 4 · Monitor (Lakeflow job, scheduled)
 
-This job reads the inference tables (requests and responses) and the MLflow traces, synced to a Delta table
-(the agent's "writes traces" arrow). It combines them, runs evaluations such as groundedness, correctness and
-valid YAML, and updates a dashboard, so quality regressions show up without anyone watching the app.
+The monitoring job reads the App's MLflow traces in Unity Catalog, scores new ones (code checks on every trace,
+a groundedness judge on a sample), and a live view turns each request into one row: latency, tools, tokens,
+estimated cost, errors and scores. A dashboard shows it next to the App's own HTTP metrics and logs, so quality
+or cost regressions show up without anyone watching the App. See [lecture 6](lecture_6.md).
 
 ### Colour key
 
