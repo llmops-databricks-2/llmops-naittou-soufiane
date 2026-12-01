@@ -1,7 +1,7 @@
 """Custom function tools of the agent.
 
 search_docs(query, product_area?, has_code?, num_results?)
-   ↓ (LakebasePgVectorManager.hybrid_search: 0.7 cosine + 0.3 full-text rank)
+   ↓ (LakebasePgVectorManager.hybrid_search: 0.7 cosine + 0.3 full-text rank; has_code ranks code first)
 docs_chunks_synced (Lakebase pgvector)
    ↓
 JSON list of chunks with title, section, URL and full text, for grounded answers with links
@@ -42,8 +42,9 @@ SEARCH_DOCS_SPEC = {
                 "has_code": {
                     "type": "boolean",
                     "description": (
-                        "true to only return sections containing a code block, such as YAML examples. The "
-                        "reference tables listing which keys exist are not code: leave it unset to find a key."
+                        "true to rank sections containing a code block, such as YAML examples, first. Sections "
+                        "without code, such as the reference tables listing which keys and values exist, are "
+                        "still returned when they match better."
                     ),
                 },
                 "num_results": {
@@ -61,7 +62,7 @@ class Searcher(Protocol):
     """What search_docs needs from LakebasePgVectorManager."""
 
     def hybrid_search(
-        self, query: str, num_results: int = 5, product_area: str | None = None, has_code: bool | None = None
+        self, query: str, num_results: int = 5, product_area: str | None = None, prefer_code: bool = False
     ) -> list[dict[str, Any]]:
         """Return ranked chunk rows."""
         ...
@@ -78,7 +79,11 @@ def search_docs_tool(searcher: Searcher) -> ToolInfo:
         if product_area is not None and product_area not in PRODUCT_AREAS.values():
             raise ValueError(f"product_area must be one of {sorted(set(PRODUCT_AREAS.values()))}")
         num_results = max(1, min(int(num_results), MAX_RESULTS))
-        rows = searcher.hybrid_search(query, num_results=num_results, product_area=product_area, has_code=has_code)
+        # has_code ranks, never filters: as a filter it hid the reference tables holding most configuration
+        # keys and values (docs/lecture_4.md, section 6)
+        rows = searcher.hybrid_search(
+            query, num_results=num_results, product_area=product_area, prefer_code=bool(has_code)
+        )
         # No chunk id: GPT-OSS cites any id it is given (【jobs/git#3】) instead of the page URL
         return json.dumps(
             [

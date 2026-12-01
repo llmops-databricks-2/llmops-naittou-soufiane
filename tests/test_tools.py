@@ -29,11 +29,11 @@ class FakeSearcher:
         self.calls: list[dict] = []
 
     def hybrid_search(
-        self, query: str, num_results: int = 5, product_area: str | None = None, has_code: bool | None = None
+        self, query: str, num_results: int = 5, product_area: str | None = None, prefer_code: bool = False
     ) -> list[dict]:
         """Return ROW."""
         self.calls.append(
-            {"query": query, "num_results": num_results, "product_area": product_area, "has_code": has_code}
+            {"query": query, "num_results": num_results, "product_area": product_area, "prefer_code": prefer_code}
         )
         return [ROW]
 
@@ -53,7 +53,7 @@ def test_search_docs_returns_citable_fields_only() -> None:
             "text": "Use Git with jobs > Configure\n...",
         }
     ]
-    assert searcher.calls == [{"query": "git", "num_results": 5, "product_area": "jobs", "has_code": False}]
+    assert searcher.calls == [{"query": "git", "num_results": 5, "product_area": "jobs", "prefer_code": False}]
 
 
 def test_search_docs_clamps_num_results() -> None:
@@ -135,3 +135,11 @@ def test_compact_genie_response() -> None:
 def test_compact_genie_response_passes_other_text_through(text: str) -> None:
     """Anything that isn't a Genie message reaches the model unchanged."""
     assert compact_genie_response(text) == text
+
+
+def test_has_code_ranks_instead_of_filtering() -> None:
+    """Regression: has_code=true hid the reference tables (run_if values, job.trigger), so it only ranks now."""
+    searcher = FakeSearcher()
+    search_docs_tool(searcher).exec_fn(query="run_if values", has_code=True)
+    assert searcher.calls[0]["prefer_code"] is True
+    assert "has_code" not in searcher.calls[0]

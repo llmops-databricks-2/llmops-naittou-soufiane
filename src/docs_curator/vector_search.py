@@ -12,6 +12,10 @@ from docs_curator import lakebase
 from docs_curator.config import ProjectConfig
 
 RESULT_COLUMNS = "id, doc_id, title, section, product_area, url, has_code, text"
+# Score bonus of chunks with a code block when examples are preferred. Hybrid scores of the top results are
+# often within 0.02-0.05 of each other: the bonus moves examples ahead of equally relevant prose, but a clearly
+# better reference table (the run_if values at 0.625 against 0.60 for the next code chunk) stays on top.
+CODE_BOOST = 0.02
 
 
 class LakebasePgVectorManager:
@@ -130,8 +134,12 @@ class LakebasePgVectorManager:
         product_area: str | None = None,
         has_code: bool | None = None,
         vector_weight: float = 0.7,
+        prefer_code: bool = False,
     ) -> list[dict[str, Any]]:
         """Combine cosine similarity and PostgreSQL full-text ranking.
+
+        has_code filters chunks with (or without) a code block; prefer_code instead ranks chunks with code
+        CODE_BOOST higher and still returns the others, such as the reference tables of configuration keys.
 
         plainto_tsquery requires every term of the question (AND), which a whole question almost
         never matches, so its terms are combined with OR instead: ts_rank_cd still ranks chunks
@@ -152,10 +160,11 @@ class LakebasePgVectorManager:
                 FROM {self.table_name}
                 {where}
             )
-            SELECT *, (%s * vector_score + %s * text_score) AS score
+            SELECT *, (%s * vector_score + %s * text_score + %s * has_code::int) AS score
             FROM ranked
             ORDER BY score DESC
             LIMIT %s
         """
-        params = [query_vector, query, *filter_params, vector_weight, 1.0 - vector_weight, num_results]
+        code_boost = CODE_BOOST if prefer_code else 0.0
+        params = [query_vector, query, *filter_params, vector_weight, 1.0 - vector_weight, code_boost, num_results]
         return self._fetch(sql, params)
