@@ -6,16 +6,22 @@ system prompt + history + question (chat-completions messages)
    ↓ model: answer, or call tools (search_docs, Genie MCP) ⟲ code runs them, up to max_iterations
 answer
    ↓ code: add its sources (answer_checks), save the turn's messages to Lakebase
+
+Every question is one MLflow trace (docs_curator.tracing): an AGENT span with the session, request id and
+version tags, and child spans for memory, each model call, each tool call and the sources step.
 """
 
 import json
 from dataclasses import dataclass
 from typing import Any
+from uuid import uuid4
 
 import backoff
+import mlflow
 import openai
 from databricks.sdk import WorkspaceClient
 from loguru import logger
+from mlflow.entities import SpanType
 
 from docs_curator.answer_checks import add_sources
 from docs_curator.config import ProjectConfig
@@ -77,6 +83,7 @@ class DocsCuratorAgent:
         max_iterations: int = 6,
         history_turns: int = 5,
         max_tokens: int = 2048,
+        trace_tags: dict[str, str] | None = None,
     ) -> None:
         """Create the agent from its parts; use from_config to build them from project_config.yml.
 
@@ -89,6 +96,7 @@ class DocsCuratorAgent:
             max_iterations: Model calls per turn; the last one may not call tools
             history_turns: Previous turns replayed in the prompt
             max_tokens: Maximum tokens of one model response
+            trace_tags: Version and deployment tags set on every trace (tracing.version_tags)
 
         """
         self.workspace = workspace
@@ -99,17 +107,24 @@ class DocsCuratorAgent:
         self.max_iterations = max_iterations
         self.history_turns = history_turns
         self.max_tokens = max_tokens
+        self.trace_tags = trace_tags or {}
 
     @classmethod
-    def from_config(cls, config: ProjectConfig, workspace: WorkspaceClient | None = None) -> "DocsCuratorAgent":
+    def from_config(
+        cls,
+        config: ProjectConfig,
+        workspace: WorkspaceClient | None = None,
+        trace_tags: dict[str, str] | None = None,
+    ) -> "DocsCuratorAgent":
         """Build the agent with search_docs, the Genie space tools when configured, and Lakebase memory."""
         workspace = workspace or WorkspaceClient()
         tools = [search_docs_tool(LakebasePgVectorManager(config, workspace))]
         if config.genie_space_id:
             tools += create_mcp_tools(workspace, [genie_server_url(workspace, config.genie_space_id)])
         memory = LakebaseMemory(config.lakebase_project_id, config.memory_schema, workspace)
-        return cls(workspace, config.llm_endpoint, config.system_prompt, tools, memory)
+        return cls(workspace, config.llm_endpoint, config.system_prompt, tools, memory, trace_tags=trace_tags)
 
+    @mlflow.trace(span_type=SpanType.LLM)
     @backoff.on_exception(backoff.expo, openai.RateLimitError, max_tries=5)
     def call_llm(self, messages: list[dict[str, Any]], allow_tools: bool = True) -> dict[str, Any] | None:
         """Call the model and return its assistant message: tool calls, or the answer text.
@@ -126,6 +141,15 @@ class DocsCuratorAgent:
             max_tokens=self.max_tokens,
         )
         message = response.choices[0].message
+        if span := mlflow.get_current_active_span():
+            usage = response.usage
+            span.set_attributes(
+                {
+                    "finish_reason": response.choices[0].finish_reason,
+                    "prompt_tokens": usage.prompt_tokens if usage else None,
+                    "completion_tokens": usage.completion_tokens if usage else None,
+                }
+            )
         if message.tool_calls and allow_tools:
             # Only the fields the chat API accepts back in the history
             return {
@@ -147,14 +171,22 @@ class DocsCuratorAgent:
         return {"role": "assistant", "content": text}
 
     def execute_tool(self, name: str, arguments: str) -> str:
-        """Run a tool call; a failure is returned to the model as an error it can react to."""
-        try:
-            if name not in self.tools:
-                raise KeyError(f"unknown tool {name}; available: {sorted(self.tools)}")
-            return str(self.tools[name].exec_fn(**json.loads(arguments or "{}")))
-        except Exception as error:  # noqa: BLE001 - every tool error goes back to the model
-            logger.warning(f"Tool {name} failed: {error!r}")
-            return json.dumps({"error": f"{type(error).__name__}: {error}"})
+        """Run a tool call; a failure is returned to the model as an error it can react to.
+
+        Its TOOL span records the arguments and the full result; a failure marks the span ERROR.
+        """
+        with mlflow.start_span(name=f"tool:{name}", span_type=SpanType.TOOL) as span:
+            span.set_inputs({"arguments": arguments})
+            try:
+                if name not in self.tools:
+                    raise KeyError(f"unknown tool {name}; available: {sorted(self.tools)}")
+                result = str(self.tools[name].exec_fn(**json.loads(arguments or "{}")))
+            except Exception as error:  # noqa: BLE001 - every tool error goes back to the model
+                logger.warning(f"Tool {name} failed: {error!r}")
+                span.record_exception(error)
+                result = json.dumps({"error": f"{type(error).__name__}: {error}"})
+            span.set_outputs(result)
+            return result
 
     def run_tool_loop(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Alternate model calls and tool runs until the model answers; return the turn's new messages.
@@ -172,7 +204,10 @@ class DocsCuratorAgent:
             new_messages.append(message)
             if not message.get("tool_calls"):
                 outputs = [m["content"] for m in new_messages if m["role"] == "tool"]
-                message["content"] = add_sources(message["content"], outputs)
+                with mlflow.start_span(name="add_sources", span_type=SpanType.PARSER) as span:
+                    span.set_inputs({"answer": message["content"], "tool_results": len(outputs)})
+                    message["content"] = add_sources(message["content"], outputs)
+                    span.set_outputs(message["content"])
                 return new_messages
             for call in message["tool_calls"]:
                 logger.info(f"Calling tool: {call['function']['name']}({call['function']['arguments']})")
@@ -184,28 +219,70 @@ class DocsCuratorAgent:
         return new_messages
 
     def load_history(self, session_id: str) -> list[dict[str, Any]]:
-        """Previous turns of the session replayed in the prompt; none if memory is unavailable."""
-        try:
-            return prompt_history(self.memory.load_messages(session_id), self.history_turns)
-        except Exception as error:  # noqa: BLE001 - answer without history rather than fail
-            logger.warning(f"Could not load session {session_id}: {error!r}")
-            return []
+        """Previous turns of the session replayed in the prompt; none if memory is unavailable.
+
+        A failure doesn't stop the answer, but marks the memory_load span ERROR so it shows in the trace.
+        """
+        with mlflow.start_span(name="memory_load", span_type=SpanType.MEMORY) as span:
+            span.set_inputs({"session_id": session_id})
+            try:
+                history = prompt_history(self.memory.load_messages(session_id), self.history_turns)
+            except Exception as error:  # noqa: BLE001 - answer without history rather than fail
+                logger.warning(f"Could not load session {session_id}: {error!r}")
+                span.record_exception(error)
+                return []
+            span.set_outputs({"messages_replayed": len(history)})
+            return history
 
     def save_turn(self, session_id: str, messages: list[dict[str, Any]]) -> None:
-        """Append the turn to the session; the answer is still returned if saving fails."""
-        try:
-            self.memory.save_messages(session_id, messages)
-        except Exception as error:  # noqa: BLE001
-            logger.warning(f"Could not save session {session_id}: {error!r}")
+        """Append the turn to the session; the answer is still returned if saving fails.
 
-    def chat(self, question: str, session_id: str | None = None) -> AgentTurn:
-        """Answer one question; with a session id, the conversation continues from Lakebase memory."""
-        use_memory = bool(session_id and self.memory)
-        history = self.load_history(session_id) if use_memory else []
-        user_message = {"role": "user", "content": question}
-        messages = [{"role": "system", "content": self.system_prompt}, *history, user_message]
+        A failure marks the memory_save span ERROR: without it, a broken session table goes unnoticed.
+        """
+        with mlflow.start_span(name="memory_save", span_type=SpanType.MEMORY) as span:
+            span.set_inputs({"session_id": session_id, "messages": len(messages)})
+            try:
+                self.memory.save_messages(session_id, messages)
+            except Exception as error:  # noqa: BLE001
+                logger.warning(f"Could not save session {session_id}: {error!r}")
+                span.record_exception(error)
 
-        new_messages = self.run_tool_loop(messages)
-        if use_memory:
-            self.save_turn(session_id, [user_message, *new_messages])
-        return AgentTurn(answer=new_messages[-1]["content"], messages=new_messages)
+    def chat(
+        self,
+        question: str,
+        session_id: str | None = None,
+        request_id: str | None = None,
+        history: list[dict[str, Any]] | None = None,
+    ) -> AgentTurn:
+        """Answer one question: the agent's request entry point, traced as one AGENT span.
+
+        Args:
+            question: The user's question
+            session_id: Continue this conversation: its last turns are loaded from, and the turn saved to,
+                Lakebase memory
+            request_id: Caller's id for this request, set as the trace's client request id; a new one if None
+            history: Earlier messages to replay instead of loading them from memory (evaluation cases)
+
+        """
+        request_id = request_id or str(uuid4())
+        with mlflow.start_span(name="docs_curator.chat", span_type=SpanType.AGENT) as span:
+            span.set_inputs({"question": question, "session_id": session_id, "request_id": request_id})
+            mlflow.update_current_trace(
+                tags=self.trace_tags,
+                session_id=session_id,
+                client_request_id=request_id,
+            )
+            use_memory = bool(session_id and self.memory)
+            if history is None:
+                history = self.load_history(session_id) if use_memory else []
+            user_message = {"role": "user", "content": question}
+            messages = [{"role": "system", "content": self.system_prompt}, *history, user_message]
+
+            new_messages = self.run_tool_loop(messages)
+            if use_memory:
+                self.save_turn(session_id, [user_message, *new_messages])
+            turn = AgentTurn(answer=new_messages[-1]["content"], messages=new_messages)
+            span.set_outputs(
+                {"answer": turn.answer, "tool_calls": [call["function"]["name"] for call in turn.tool_calls]}
+            )
+            return turn
