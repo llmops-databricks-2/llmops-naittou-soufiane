@@ -1,0 +1,25 @@
+# Release of the App, step 3 (lecture 5): after `databricks bundle run docs_agent_app`, call the App's two doors
+# (/responses and the chat UI's /api/chat), check the answers and their trace in Unity Catalog, stop the App.
+# See resources/release_prepare.job.yml for the whole sequence.
+resources:
+  jobs:
+    release_verify:
+      name: job-release-verify-naittou-soufiane-${bundle.target}
+      budget_policy_id: "674b84ab-63b9-3f87-817d-7ba554be0a99"
+      max_concurrent_runs: 1
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "6"
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        - task_key: verify_app
+          environment_key: default
+          notebook_task:
+            notebook_path: ../lecture_5/5.3_verify_app.py
+            base_parameters:
+              env: ${bundle.target}
+              app_name: ${resources.apps.docs_agent_app.name}
+              git_sha: ${var.git_sha}
+              stop_app: "true"

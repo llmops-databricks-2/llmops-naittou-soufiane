@@ -1,0 +1,36 @@
+# Release of the App (lecture 5), around `databricks bundle run docs_agent_app`:
+#   release_prepare: Genie space and memory table of the environment, App and runtime grants, then the
+#                    evaluation gate (stops the release below the thresholds of project_config.yml)
+#   databricks bundle run docs_agent_app   (CLI: start the App and deploy the source with the bundle's config)
+#   release_verify:  call the App's two doors, check the answers and the trace, stop the App
+# Run after the data jobs (docs_metadata, docs_synced_tables). CD runs the whole sequence per environment.
+resources:
+  jobs:
+    release_prepare:
+      name: job-release-prepare-naittou-soufiane-${bundle.target}
+      budget_policy_id: "674b84ab-63b9-3f87-817d-7ba554be0a99"
+      max_concurrent_runs: 1
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "6"
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        - task_key: prepare_release
+          environment_key: default
+          notebook_task:
+            notebook_path: ../lecture_5/5.1_prepare_release.py
+            base_parameters:
+              env: ${bundle.target}
+              app_name: ${resources.apps.docs_agent_app.name}
+
+        - task_key: evaluation_gate
+          depends_on:
+            - task_key: prepare_release
+          environment_key: default
+          notebook_task:
+            notebook_path: ../lecture_5/5.2_evaluation_gate.py
+            base_parameters:
+              env: ${bundle.target}
+              git_sha: ${var.git_sha}

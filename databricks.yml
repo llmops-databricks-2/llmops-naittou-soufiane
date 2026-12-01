@@ -17,6 +17,11 @@ artifacts:
 include:
   - resources/*.yml
 
+variables:
+  git_sha:
+    description: Commit being released; set by CD (BUNDLE_VAR_git_sha), tags the App's traces
+    default: local
+
 # Three targets in the one course workspace, each writing your schema in its own catalog
 # (project_config.yml). Each is deployed under the home folder of whoever deploys it: you from your
 # laptop. A deployment workflow is introduced in a later lecture. The workspace host is

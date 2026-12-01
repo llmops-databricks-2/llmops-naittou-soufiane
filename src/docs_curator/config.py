@@ -33,6 +33,13 @@ conversation; if no result shows the configuration, say so and describe it in wo
 - Be concise."""
 
 
+class ReleaseGate(BaseModel):
+    """Minimum evaluation results before the App is deployed (release job, docs/lecture_5.md)."""
+
+    code_checks_min: float = Field(0.9, description="Pass rate each code check needs, on the cases it applies to")
+    judge_pass_min: float = Field(0.4, description="Share of cases docs_answer_judge must pass")
+
+
 class ProjectConfig(BaseModel):
     """Project configuration model."""
 
@@ -47,6 +54,7 @@ class ProjectConfig(BaseModel):
     usage_policy_id: str | None = Field(None, description="Usage policy id")
     genie_space_id: str | None = Field(None, description="Genie space ID for MCP integration")
     system_prompt: str = Field(default=SYSTEM_PROMPT, description="System prompt for the agent")
+    release_gate: ReleaseGate = Field(default_factory=ReleaseGate, description="Evaluation thresholds of a release")
 
     model_config = {"populate_by_name": True}
 
@@ -72,8 +80,9 @@ class ProjectConfig(BaseModel):
             raise ValueError(f"Environment '{env}' not found in config file")
 
         env_config = config_data[env]
-        if "usage_policy_id" in config_data:
-            env_config["usage_policy_id"] = config_data["usage_policy_id"]
+        for shared in ("usage_policy_id", "release_gate"):
+            if shared in config_data:
+                env_config[shared] = config_data[shared]
 
         return cls(**env_config)
 

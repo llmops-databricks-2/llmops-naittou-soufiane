@@ -12,6 +12,7 @@ from docs_curator.evaluation import (
     cited_urls_retrieved,
     judge_agreement,
     load_cases,
+    release_gate_failures,
     tool_use_matches,
 )
 
@@ -121,3 +122,34 @@ def test_human_review_matches_the_cases() -> None:
     for entry in review["cases"]:
         assert entry["case_id"] in known
         assert entry["verdict"] in {"pass", "fail"}
+
+
+def row(judge: str = "pass", urls: bool | None = True, source: bool | None = True, tool: bool | None = True) -> dict:
+    """Build one evaluated case."""
+    return {
+        "docs_answer_judge": judge,
+        "cited_urls_retrieved": urls,
+        "answered_with_source": source,
+        "tool_use_matches": tool,
+    }
+
+
+def test_release_gate_passes_good_results() -> None:
+    """Results above both thresholds allow the release; skipped cases don't count against a check."""
+    rows = [row(), row(source=None), row(judge="fail"), row()]
+    assert release_gate_failures(rows, code_checks_min=0.9, judge_pass_min=0.5) == []
+
+
+def test_release_gate_names_every_failure() -> None:
+    """A code check below its threshold and a weak judge both block, with the numbers."""
+    rows = [row(urls=False, judge="fail"), row(judge="fail"), row(judge="insufficient_evidence"), row()]
+    failures = release_gate_failures(rows, code_checks_min=0.9, judge_pass_min=0.4)
+    assert failures == [
+        "cited_urls_retrieved: 75% of 4 cases, needs 90%",
+        "docs_answer_judge: 25% pass, needs 40%",
+    ]
+
+
+def test_release_gate_without_results_blocks() -> None:
+    """An evaluation that produced nothing never allows a release."""
+    assert release_gate_failures([], 0.9, 0.4) == ["no evaluation results"]

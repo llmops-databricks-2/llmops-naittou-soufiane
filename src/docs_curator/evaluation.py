@@ -216,3 +216,27 @@ def judge_agreement(judge_values: dict[str, str], human_labels: dict[str, str]) 
 def dump_rows(rows: list[dict[str, Any]], path: str | Path) -> None:
     """Write result rows as JSON lines (review files, evidence)."""
     Path(path).write_text("".join(json.dumps(row, ensure_ascii=False, default=str) + "\n" for row in rows))
+
+
+CODE_CHECKS = ("cited_urls_retrieved", "answered_with_source", "tool_use_matches")
+
+
+def release_gate_failures(rows: list[dict[str, Any]], code_checks_min: float, judge_pass_min: float) -> list[str]:
+    """Return why an evaluation doesn't allow a release; empty when it does.
+
+    Each code check needs code_checks_min of the cases it applies to (a skipped case doesn't count), and the
+    judge must pass judge_pass_min of all cases.
+    """
+    if not rows:
+        return ["no evaluation results"]
+    failures = []
+    for check in CODE_CHECKS:
+        values = [row.get(check) for row in rows if row.get(check) is not None]
+        rate = sum(value is True for value in values) / len(values) if values else 1.0
+        if rate < code_checks_min:
+            failures.append(f"{check}: {rate:.0%} of {len(values)} cases, needs {code_checks_min:.0%}")
+    verdicts = [row.get("docs_answer_judge") for row in rows]
+    judge_rate = verdicts.count("pass") / len(verdicts)
+    if judge_rate < judge_pass_min:
+        failures.append(f"docs_answer_judge: {judge_rate:.0%} pass, needs {judge_pass_min:.0%}")
+    return failures

@@ -4,6 +4,13 @@
 # Your usage policy: set it on every serverless job, endpoint and app you create.
 usage_policy_id: "674b84ab-63b9-3f87-817d-7ba554be0a99"
 
+# Release gate of the App, the same in every environment: the evaluation of the reviewed cases must reach these
+# before the release job deploys (docs/lecture_5.md). Set from the lecture 4 runs: the code checks passed 93-100%
+# of their cases, the judge 50-67%, and one run moves the judge by about 15 points.
+release_gate:
+  code_checks_min: 0.9
+  judge_pass_min: 0.4
+
 # Lakebase projects may be shared across environments; Unity Catalog
 # schemas remain separate. Your cohort provisions the Lakebase values below.
 
